@@ -1,0 +1,50 @@
+[project]
+name = "callbound"
+version = "0.1.0.dev0"
+description = "Pre-alpha local stdio MCP server. Ledger tools are not implemented yet."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "callbound maintainers", email = "sarathexperiments@gmail.com" }]
+keywords = ["mcp"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3 :: Only",
+  "Typing :: Typed",
+]
+dependencies = ["mcp==2.3.0"]
+
+[project.urls]
+Homepage = "https://github.com/netooran/callbound"
+Repository = "https://github.com/netooran/callbound"
+Issues = "https://github.com/netooran/callbound/issues"
+Changelog = "https://github.com/netooran/callbound/blob/main/CHANGELOG.md"
+Security = "https://github.com/netooran/callbound/security/policy"
+
+[project.scripts]
+callbound = "callbound.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["anyio>=4", "pytest>=8.3", "ruff>=0.8"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-q"]

@@ -1,0 +1,29 @@
+name: Bug
+description: Report a defect in callbound
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the defect. Do not paste bank or card statements, secrets, or access tokens.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you saw, and which command failed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version field from the ping tool, or the git revision.
+      placeholder: 0.1.0.dev0
+    validations:
+      required: true

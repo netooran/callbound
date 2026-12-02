@@ -1,0 +1,33 @@
+name: Feature
+description: Propose a capability for callbound
+title: "feat: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The skeleton only has ping. Ledger behavior is still a proposal until it is implemented.
+        Do not include real statements or secrets.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing, and who hits it?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: What the tool or command should do, including errors.
+    validations:
+      required: true
+  - type: textarea
+    id: writes
+    attributes:
+      label: If this is a write
+      description: |
+        Skip this for a read. For a write, describe the exact call, the preview shown
+        before anything changes, the idempotency key, and how approval of that exact
+        call is required.
+    validations:
+      required: false
