@@ -5,7 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe the defect. Do not paste bank or card statements, secrets, or access tokens.
+        Describe the defect. The server today only exposes `ping`.
+
+        Do not paste bank statements, card statements, settlement files, secrets, or access tokens. A redacted real statement is still a real statement.
   - type: textarea
     id: what
     attributes:

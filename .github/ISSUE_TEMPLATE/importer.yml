@@ -1,0 +1,57 @@
+name: Importer or bank
+description: Ask for a statement format, or propose an importer
+title: "importer: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for a bank, card, or payment-gateway file callbound should learn to read.
+
+        Do not attach a real statement, even with names, account numbers, or amounts removed. Fixtures in this project are synthetic. See docs/importers.md.
+  - type: input
+    id: institution
+    attributes:
+      label: Institution or gateway
+      description: Bank, card network, or payment gateway, as printed on the file.
+      placeholder: Example Bank, or Cashfree
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: File kind
+      options:
+        - Bank statement CSV
+        - Bank statement PDF
+        - Card statement
+        - Payment-gateway settlement
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: columns
+    attributes:
+      label: What a row contains
+      description: |
+        Column names or, for a PDF, the labels on the page. Say how dates and amounts are printed
+        (for example DD/MM/YYYY, and rupees with a decimal). For a settlement file, say which
+        column is the UTR or other bank reference, if you know it from public docs.
+    validations:
+      required: true
+  - type: dropdown
+    id: fixture
+    attributes:
+      label: Can you provide a synthetic fixture?
+      description: A synthetic fixture is one you wrote, not a redacted download.
+      options:
+        - "Yes, I can write a fake file that matches the layout"
+        - "No, I can only describe the columns"
+    validations:
+      required: true
+  - type: checkboxes
+    id: synthetic
+    attributes:
+      label: Sample data
+      options:
+        - label: I will not attach a real statement, card number, or settlement file.
+          required: true

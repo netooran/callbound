@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        The skeleton only has ping. Ledger behavior is still a proposal until it is implemented.
+        callbound is a self-hosted store of your statements that an agent can query. The tree today only exposes `ping`. Read ROADMAP.md before proposing work that the roadmap already sequences.
+
         Do not include real statements or secrets.
   - type: textarea
     id: problem
@@ -14,20 +15,34 @@ body:
       description: What is missing, and who hits it?
     validations:
       required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Roadmap version
+      description: Where this sits, if you know. Otherwise leave it on Foundations and a maintainer will move it.
+      options:
+        - v0.1 Foundations
+        - v0.2 Importers
+        - v0.3 Agent access
+        - v0.4 Self-host and BYOK agent
+        - v0.5 Gated writes
+        - v0.6 Demo, docs, and evals
+    validations:
+      required: true
   - type: textarea
     id: behavior
     attributes:
       label: Proposed behavior
-      description: What the tool or command should do, including errors.
+      description: What the tool, importer, or command should do, including errors.
     validations:
       required: true
   - type: textarea
     id: writes
     attributes:
-      label: If this is a write
+      label: If this mutates the store
       description: |
-        Skip this for a read. For a write, describe the exact call, the preview shown
+        Skip this for a read or an importer. For a write, describe the exact call, the preview shown
         before anything changes, the idempotency key, and how approval of that exact
-        call is required.
+        call is required. Writes are a safety control (v0.5), not the default shape of a feature.
     validations:
       required: false

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The project license is AGPL-3.0-or-later. Commits through `ae96867a59e5e581d8d4608d619f146dadb1da1f` (2 December 2026) stay available under the MIT License.
+- The README describes the store-and-bridge purpose. The roadmap lives only in `ROADMAP.md`.
+
+### Added
+
+- Docs for the purpose, architecture, a draft schema, privacy, self-hosting, agent connection, the planned bring-your-own-key module, and importer rules.
+- `CLA.md`, a CLA Assistant Lite workflow pinned to a commit SHA, `TRADEMARKS.md`, and `MAINTAINERS.md`.
+- An issue form for an importer or bank request.
+- SPDX license identifiers on the Python sources.
+
+### Security
+
+- GitHub Actions in CI are pinned to full commit SHAs, and `actions/checkout` sets `persist-credentials: false` (issue #24).
+
 ## [0.1.0.dev0] - 2026-12-02
 
 ### Added
