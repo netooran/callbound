@@ -85,13 +85,15 @@ The DCO is requested. It is not a separate GitHub check. The CLA below is the ch
 
 External contributions need a signature on [CLA.md](CLA.md). The agreement is a license grant so the maintainer can also license the contribution under other terms. You keep the copyright. The copy in the public repository is under AGPL-3.0-or-later.
 
-On the pull request, comment with this exact body and nothing else:
+On the pull request, comment with this body and nothing else:
 
 ```text
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-One signature covers later pull requests from the same GitHub login. `dependabot[bot]` and `github-actions[bot]` are allowlisted. The workflow runs from the default branch via `pull_request_target`, so it starts enforcing after the workflow file is on `main`. It does not check out pull-request code.
+The check accepts that comment only when the whole body is that sentence. Whitespace at the ends is ignored, and letter case does not matter. Any other text does not sign. [CLA.md](CLA.md) states the same rule the workflow uses.
+
+One signature covers later pull requests from the same GitHub login. `netooran`, `dependabot[bot]`, and `github-actions[bot]` are allowlisted, so the maintainer does not sign their own pull requests. Signatures are committed to the branch `cla-signatures`, not to `main`. Do not protect that branch. The workflow runs from the default branch via `pull_request_target`, so it starts enforcing after the workflow file is on `main`. It does not check out pull-request code. [CLA.md](CLA.md) names the pinned action and the throwaway pull request that should confirm the check after merge.
 
 ## Importers
 

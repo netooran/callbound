@@ -1,7 +1,15 @@
-# CLA Assistant Lite (contributor-assistant/github-action) v2.6.1.
-# The upstream repository was archived on 2026-03-23. This pin is that last release.
-# pull_request_target runs the workflow from the default branch and has a write
-# token. This file must not check out the pull request head.
+# CLA check.
+# Action: OpenMapX/cla-assistant-action @ 3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c
+# (tag v2.6.1-node24). That commit is contributor-assistant/github-action v2.6.1
+# (ca4a40a7d1004f18d9960b404b97e5f30a505a08) with runs.using set to node24.
+# dist/index.js is the same blob (00fffc311fbc3026bda4126528fa92f39264adf6).
+# The upstream repo was archived on 2026-03-23. GitHub removed Node 20 from
+# hosted runners on 2026-09-23.
+#
+# pull_request_target runs this file from the default branch and has a write
+# token. Do not check out the pull request head.
+# Signatures are committed to cla-signatures, which must exist and must not be
+# protected. After this file is on main, confirm the check with a throwaway PR.
 
 name: CLA
 
@@ -11,45 +19,45 @@ on:
   pull_request_target:
     types: [opened, closed, synchronize]
 
-permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
-
 jobs:
   cla:
     name: CLA
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - name: Check the CLA
         if: >-
           (github.event.comment.body == 'recheck' ||
           github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA') ||
           github.event_name == 'pull_request_target'
-        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        uses: OpenMapX/cla-assistant-action@3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c # v2.6.1-node24
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           path-to-signatures: signatures/version1/cla.json
           path-to-document: https://github.com/netooran/callbound/blob/main/CLA.md
-          branch: main
-          allowlist: "dependabot[bot],github-actions[bot]"
+          branch: cla-signatures
+          allowlist: "netooran,dependabot[bot],github-actions[bot]"
           lock-pullrequest-aftermerge: "false"
           use-dco-flag: "false"
+          custom-pr-sign-comment: "I have read the CLA Document and I hereby sign the CLA"
           create-file-commit-message: "chore: create the CLA signature file"
-          signed-commit-message: "chore: record CLA signature by $contributorName in #$pullRequestNo"
+          signed-commit-message: "chore: record CLA signature by $contributorName"
           custom-notsigned-prcomment: |
             Thanks for the pull request. callbound asks for a contributor license agreement before a contribution is merged.
 
             Read https://github.com/netooran/callbound/blob/main/CLA.md
-            You keep the copyright. The agreement also licenses the maintainer to distribute the contribution under other terms. The public tree stays AGPL-3.0-or-later.
+            You keep the copyright. The agreement also licenses the maintainer to distribute the contribution under other terms. The public tree stays AGPL-3.0-or-later. The text is a template that has not had a lawyer's review.
 
-            To sign, post a comment whose entire body is exactly this sentence:
+            To sign, post a comment whose body is this sentence and nothing else:
 
             I have read the CLA Document and I hereby sign the CLA
 
-            One signature covers later pull requests from the same GitHub login.
+            The check accepts that comment only when the whole body is that sentence. Whitespace at the ends is ignored, and letter case does not matter. Any other text does not sign. One signature covers later pull requests from the same GitHub login. The accounts netooran, dependabot[bot], and github-actions[bot] are allowlisted.
           custom-allsigned-prcomment: |
-            CLA Assistant Lite: every contributor on this pull request has signed the CLA, or is on the allowlist.
+            CLA check: every contributor on this pull request has signed the CLA, or is on the allowlist.
             https://github.com/netooran/callbound/blob/main/CLA.md

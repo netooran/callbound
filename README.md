@@ -104,7 +104,7 @@ callbound is free software. You can redistribute it and modify it under the term
 
 Source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`. Section 14 of the license is what makes "any later version" an option, and only because the program says so here and in those headers.
 
-Commits through [`ae96867a59e5e581d8d4608d619f146dadb1da1f`](https://github.com/netooran/callbound/commit/ae96867a59e5e581d8d4608d619f146dadb1da1f) (2 December 2026) were released under the MIT License. Those commits stay available under MIT. Check that revision out if you need the MIT tree. A checkout after the license change is under AGPL-3.0-or-later only.
+Commits through [`ae96867a59e5e581d8d4608d619f146dadb1da1f`](https://github.com/netooran/callbound/commit/ae96867a59e5e581d8d4608d619f146dadb1da1f) (2 December 2026) were released under the MIT License. Those commits stay available under MIT. Check that revision out if you need the MIT tree. A checkout after the license change is under AGPL-3.0-or-later.
 
 Contributions are under the [contributor license agreement](CLA.md). The project name is covered by [TRADEMARKS.md](TRADEMARKS.md).
 

@@ -1,8 +1,10 @@
 # Contributor License Agreement
 
+> **Template, not yet reviewed by a lawyer.** This file is the project's CLA template. Review it with a lawyer before accepting contributions from outside the project. Until that review, do not treat a signature as a finished legal agreement.
+
 This is a license grant, not an assignment. You keep the copyright in your contribution.
 
-It is the agreement this project asks you to sign before a pull request is merged. It is modelled on the Apache Individual Contributor License Agreement and on Harmony-style grants: you license your work to the maintainer, and the maintainer can license it onward, including under other terms. It is the project's text. It is not legal advice to you or to the maintainer. If you need a lawyer, talk to one. The maintainer should have this text reviewed before relying on it for contributions from people outside the project.
+It is the text the pull request check asks you to sign. It is modelled on the Apache Individual Contributor License Agreement and on Harmony-style grants: you license your work to the maintainer, and the maintainer can license it onward, including under other terms. It is not legal advice to you or to the maintainer.
 
 The public tree is licensed under the GNU Affero General Public License, either version 3 or any later version (`AGPL-3.0-or-later`). See the [README](README.md) and [LICENSE](LICENSE). This agreement does not remove that public license from a contribution that has already been published under it.
 
@@ -61,11 +63,13 @@ Commits through `ae96867a59e5e581d8d4608d619f146dadb1da1f` were released under M
 
 ## 9. How to sign
 
-The CLA check compares the comment body exactly. On the pull request, post a comment whose entire body is this sentence and nothing else:
+On the pull request, post a comment whose body is this sentence and nothing else:
 
 ```text
 I have read the CLA Document and I hereby sign the CLA
 ```
+
+The workflow starts the check when that comment's body is exactly that sentence, or exactly `recheck`. The action then accepts a comment only when the whole body, with whitespace removed from the ends and with letter case ignored, is that sentence. A comment that adds any other text does not sign. That is `custom-pr-sign-comment` in `.github/workflows/cla.yml`, compared with the trimmed comment in the pinned action (`getCustomPrSignComment().toLowerCase() === comment`).
 
 The workflow records the GitHub login that posted it. One signature covers later pull requests from that same login. To ask the check to run again, comment with exactly:
 
@@ -73,8 +77,12 @@ The workflow records the GitHub login that posted it. One signature covers later
 recheck
 ```
 
-`dependabot[bot]` and `github-actions[bot]` are on the allowlist and do not sign.
+These logins are allowlisted and do not sign: `netooran`, `dependabot[bot]`, `github-actions[bot]`. The maintainer account is on that list so the owner does not sign their own pull requests.
 
-The check is [CLA Assistant Lite](https://github.com/contributor-assistant/github-action) release v2.6.1, pinned by commit SHA in `.github/workflows/cla.yml`. That upstream repository was archived on 23 March 2026. v2.6.1 is its last release. The workflow stores signatures in `signatures/version1/cla.json` on `main`. Do not create or edit that file by hand. The action creates it on the first signature.
+Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signatures`, not on `main`. `main` can require pull requests. `cla-signatures` must not: the action commits the signature file directly, and a ruleset that blocks that push will fail the check. Do not create or edit the JSON file by hand. The action creates it on the first signature. The branch itself has to exist first. If it is missing, create it from `main` before the next signature.
+
+The check is [OpenMapX/cla-assistant-action](https://github.com/OpenMapX/cla-assistant-action) commit `3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c` (tag `v2.6.1-node24`). That commit is [contributor-assistant/github-action](https://github.com/contributor-assistant/github-action) v2.6.1 (`ca4a40a7d1004f18d9960b404b97e5f30a505a08`) with `runs.using` set to `node24`. The built `dist/index.js` is the same file. The upstream repository was archived on 23 March 2026. GitHub removed Node 20 from hosted runners on 23 September 2026. This pin declares Node 24. The fork is that one commit. It is not a separately developed CLA product.
+
+This workflow runs from `main` (`pull_request_target`). It does not run from a pull request branch, and it does not check out pull request code. After the workflow file is on `main`, open a throwaway pull request, confirm the check comments, and confirm a signature commit lands on `cla-signatures` and not on `main`.
 
 Signing this agreement is separate from the Developer Certificate of Origin described in [CONTRIBUTING.md](CONTRIBUTING.md). Please do both.
