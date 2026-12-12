@@ -29,11 +29,29 @@ jobs:
       pull-requests: write
       statuses: write
     steps:
+      - name: Decide whether this event should run the CLA check
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sentence='I have read the CLA Document and I hereby sign the CLA'
+          body=$COMMENT_BODY
+          body="${body#"${body%%[![:space:]]*}"}"
+          body="${body%"${body##*[![:space:]]}"}"
+          shopt -s nocasematch
+          if [[ "$body" == "$sentence" || "$body" == "recheck" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check the CLA
-        if: >-
-          (github.event.comment.body == 'recheck' ||
-          github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA') ||
-          github.event_name == 'pull_request_target'
+        if: steps.gate.outputs.run == 'true'
         uses: OpenMapX/cla-assistant-action@3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c # v2.6.1-node24
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,7 +75,7 @@ jobs:
 
             I have read the CLA Document and I hereby sign the CLA
 
-            The check accepts that comment only when the whole body is that sentence. Whitespace at the ends is ignored, and letter case does not matter. Any other text does not sign. One signature covers later pull requests from the same GitHub login. The accounts netooran, dependabot[bot], and github-actions[bot] are allowlisted.
+            The check accepts that comment only when the whole body is that sentence. Whitespace at the ends, including blank lines, is ignored, and letter case does not matter. Any other text does not sign. One signature covers later pull requests from the same GitHub login. The accounts netooran, dependabot[bot], and github-actions[bot] are allowlisted.
           custom-allsigned-prcomment: |
             CLA check: every contributor on this pull request has signed the CLA, or is on the allowlist.
             https://github.com/netooran/callbound/blob/main/CLA.md

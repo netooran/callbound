@@ -69,9 +69,9 @@ On the pull request, post a comment whose body is this sentence and nothing else
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-The workflow starts the check when that comment's body is exactly that sentence, or exactly `recheck`. The action then accepts a comment only when the whole body, with whitespace removed from the ends and with letter case ignored, is that sentence. A comment that adds any other text does not sign. That is `custom-pr-sign-comment` in `.github/workflows/cla.yml`, compared with the trimmed comment in the pinned action (`getCustomPrSignComment().toLowerCase() === comment`).
+The workflow trims whitespace from both ends of the comment, including spaces and newlines, and then requires the remainder to be that sentence, or the word `recheck`. Letter case does not matter. A comment that adds any other text does not start the check. The action applies the same rule: `custom-pr-sign-comment` is that sentence, and the pinned action compares it with the whole comment after trimming and ignoring case (`getCustomPrSignComment().toLowerCase() === comment`).
 
-The workflow records the GitHub login that posted it. One signature covers later pull requests from that same login. To ask the check to run again, comment with exactly:
+The workflow records the GitHub login that posted it. One signature covers later pull requests from that same login. To ask the check to run again, comment with:
 
 ```text
 recheck
@@ -79,7 +79,7 @@ recheck
 
 These logins are allowlisted and do not sign: `netooran`, `dependabot[bot]`, `github-actions[bot]`. The maintainer account is on that list so the owner does not sign their own pull requests.
 
-Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signatures`, not on `main`. `main` can require pull requests. `cla-signatures` must not: the action commits the signature file directly, and a ruleset that blocks that push will fail the check. Do not create or edit the JSON file by hand. The action creates it on the first signature. The branch itself has to exist first. If it is missing, create it from `main` before the next signature.
+Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signatures`, not on `main`. `main` can require pull requests. `cla-signatures` must not: the action commits the signature file directly, and a ruleset that blocks that push will fail the check. That file is already on `cla-signatures`, and its contents are `{"signedContributors": []}`. Do not edit it by hand. The action appends signatures to it. The pinned action creates a missing file only when the error status is the string `"404"`. The GitHub client reports that status as a number, so a missing file fails the check instead of being created. If the file is deleted, put the empty `signedContributors` array back on `cla-signatures`. The branch itself has to exist. If it is missing, create it from `main` and add that file before the next signature.
 
 The check is [OpenMapX/cla-assistant-action](https://github.com/OpenMapX/cla-assistant-action) commit `3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c` (tag `v2.6.1-node24`). That commit is [contributor-assistant/github-action](https://github.com/contributor-assistant/github-action) v2.6.1 (`ca4a40a7d1004f18d9960b404b97e5f30a505a08`) with `runs.using` set to `node24`. The built `dist/index.js` is the same file. The upstream repository was archived on 23 March 2026. GitHub removed Node 20 from hosted runners on 23 September 2026. This pin declares Node 24. The fork is that one commit. It is not a separately developed CLA product.
 
