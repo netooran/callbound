@@ -91,9 +91,9 @@ On the pull request, comment with this body and nothing else:
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-The check accepts that comment only when the whole body is that sentence. Whitespace at the ends, including newlines, is ignored, and letter case does not matter. Any other text does not sign. [CLA.md](CLA.md) states the same rule the workflow uses.
+The check accepts that comment only when the whole body is that sentence. Whitespace at the ends, including newlines, is ignored, and letter case does not matter. Any other text does not sign, and it does not start the job. Comments on issues that are not pull requests do not start the job. [CLA.md](CLA.md) states the same rule the workflow uses.
 
-One signature covers later pull requests from the same GitHub login. `netooran`, `dependabot[bot]`, and `github-actions[bot]` are allowlisted, so the maintainer does not sign their own pull requests. Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signatures`, not on `main`. The file is committed there as `{"signedContributors": []}`. Do not edit it by hand. Do not protect `cla-signatures`. The workflow runs from the default branch via `pull_request_target`, so it starts enforcing after the workflow file is on `main`. It does not check out pull-request code. [CLA.md](CLA.md) names the pinned action and the throwaway pull request that should confirm the check after merge.
+One signature covers later pull requests from the same GitHub login. `netooran`, `dependabot[bot]`, and `github-actions[bot]` are allowlisted, so the maintainer does not sign their own pull requests. Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signatures`, not on `main`. The file is committed there as `{"signedContributors": []}`. Do not edit it by hand. Do not protect `cla-signatures`. The workflow runs from the default branch via `pull_request_target`, so it starts enforcing after the workflow file is on `main`. It does not check out pull-request code. [CLA.md](CLA.md) names the pinned action. After merge, confirm the check with a throwaway pull request from a GitHub account that is not allowlisted, because a pull request from `netooran` does not exercise signing.
 
 ## Importers
 

@@ -69,7 +69,7 @@ On the pull request, post a comment whose body is this sentence and nothing else
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-The workflow trims whitespace from both ends of the comment, including spaces and newlines, and then requires the remainder to be that sentence, or the word `recheck`. Letter case does not matter. A comment that adds any other text does not start the check. The action applies the same rule: `custom-pr-sign-comment` is that sentence, and the pinned action compares it with the whole comment after trimming and ignoring case (`getCustomPrSignComment().toLowerCase() === comment`).
+The job starts for pull request events (`pull_request_target`). It also starts for a comment on a pull request whose body, ignoring letter case and surrounding spaces, tabs, and newlines, is that sentence or the word `recheck`. A comment that adds any other text does not start the job. A comment on an issue that is not a pull request does not start the job. GitHub's expression language cannot trim a string, so the job condition lists the sentence and `recheck` with that surrounding whitespace, and a shell step trims the comment again and requires that exact remainder before the action runs. The action applies the same rule: `custom-pr-sign-comment` is that sentence, and the pinned action compares it with the whole comment after trimming and ignoring case (`getCustomPrSignComment().toLowerCase() === comment`).
 
 The workflow records the GitHub login that posted it. One signature covers later pull requests from that same login. To ask the check to run again, comment with:
 
@@ -83,6 +83,6 @@ Signatures are stored in `signatures/version1/cla.json` on the branch `cla-signa
 
 The check is [OpenMapX/cla-assistant-action](https://github.com/OpenMapX/cla-assistant-action) commit `3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c` (tag `v2.6.1-node24`). That commit is [contributor-assistant/github-action](https://github.com/contributor-assistant/github-action) v2.6.1 (`ca4a40a7d1004f18d9960b404b97e5f30a505a08`) with `runs.using` set to `node24`. The built `dist/index.js` is the same file. The upstream repository was archived on 23 March 2026. GitHub removed Node 20 from hosted runners on 23 September 2026. This pin declares Node 24. The fork is that one commit. It is not a separately developed CLA product.
 
-This workflow runs from `main` (`pull_request_target`). It does not run from a pull request branch, and it does not check out pull request code. After the workflow file is on `main`, open a throwaway pull request, confirm the check comments, and confirm a signature commit lands on `cla-signatures` and not on `main`.
+This workflow runs from `main` (`pull_request_target`). It does not run from a pull request branch, and it does not check out pull request code. After the workflow file is on `main`, open a throwaway pull request from a second GitHub account that is not on the allowlist. A pull request from `netooran` skips signing. Comment with the sign sentence, confirm the check comments, and confirm the signature commit lands on `cla-signatures` and not on `main`.
 
 Signing this agreement is separate from the Developer Certificate of Origin described in [CONTRIBUTING.md](CONTRIBUTING.md). Please do both.
