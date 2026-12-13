@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The project license is AGPL-3.0-or-later. Commits through `ae96867a59e5e581d8d4608d619f146dadb1da1f` (2 December 2026) stay available under the MIT License.
 - The README describes the store-and-bridge purpose. The roadmap lives only in `ROADMAP.md`.
-- The CLA check requires the sign sentence as the whole comment, allowlists `netooran` and the bot accounts, and stores signatures on `cla-signatures` rather than `main`. The action pin is the Node 24 fork of CLA Assistant Lite. Whitespace around the sign comment is ignored. The signature file is committed empty on `cla-signatures` because the action does not create a missing file when GitHub reports status 404 as a number. The job starts only for pull request events and for a pull request comment that is the sign sentence or `recheck`.
+- The CLA check requires the sign sentence as the whole comment, allowlists `netooran` and the bot accounts, and stores signatures on `cla-signatures` rather than `main`. The action pin is the Node 24 fork of CLA Assistant Lite. Whitespace around the sign comment is ignored. The signature file is committed empty on `cla-signatures` because the action does not create a missing file when GitHub reports status 404 as a number. The job starts for pull request events and for any comment on a pull request. The shell step trims the comment and runs the action only when the remainder is the sign sentence or `recheck`.
 
 ### Added
 
