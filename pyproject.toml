@@ -1,17 +1,17 @@
 [project]
 name = "callbound"
 version = "0.1.0.dev0"
-description = "Pre-alpha local stdio MCP server. Ledger tools are not implemented yet."
+description = "Self-hosted store of your financial records, queryable by any AI agent. Pre-alpha: the MCP server exposes ping only."
 readme = "README.md"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
-authors = [{ name = "callbound maintainers", email = "sarathexperiments@gmail.com" }]
-keywords = ["mcp"]
+authors = [{ name = "Sarath VS", email = "sarathexperiments@gmail.com" }]
+keywords = ["mcp", "personal-finance", "self-hosted"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.12",

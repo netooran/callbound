@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Sarath VS
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """stdio MCP entry point.
 
 This build exposes ping only. Statement ingest, reads, and gated writes are

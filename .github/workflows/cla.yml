@@ -1,0 +1,90 @@
+# CLA check.
+# Action: OpenMapX/cla-assistant-action @ 3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c
+# (tag v2.6.1-node24). That commit is contributor-assistant/github-action v2.6.1
+# (ca4a40a7d1004f18d9960b404b97e5f30a505a08) with runs.using set to node24.
+# dist/index.js is the same blob (00fffc311fbc3026bda4126528fa92f39264adf6).
+# The upstream repo was archived on 2026-03-23. GitHub removed Node 20 from
+# hosted runners on 2026-09-23.
+#
+# pull_request_target runs this file from the default branch and has a write
+# token. Do not check out the pull request head.
+# Signatures are committed to cla-signatures, which must exist and must not be
+# protected. The job starts for pull_request_target, and for any comment on a
+# pull request. Comments on issues do not start a runner. GitHub expressions
+# cannot trim, so the job does not filter the comment text. The shell step
+# trims surrounding whitespace and requires the sign sentence or recheck
+# before the action runs.
+# After this file is on main, confirm the check with a throwaway PR from an
+# account that is not on the allowlist.
+
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+jobs:
+  cla:
+    name: CLA
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Decide whether this event should run the CLA check
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sentence='I have read the CLA Document and I hereby sign the CLA'
+          body=$COMMENT_BODY
+          body="${body#"${body%%[![:space:]]*}"}"
+          body="${body%"${body##*[![:space:]]}"}"
+          shopt -s nocasematch
+          if [[ "$body" == "$sentence" || "$body" == "recheck" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the CLA
+        if: steps.gate.outputs.run == 'true'
+        uses: OpenMapX/cla-assistant-action@3e864d0e9c7ec7a7fc4eb36e78ff857b1db7978c # v2.6.1-node24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: signatures/version1/cla.json
+          path-to-document: https://github.com/netooran/callbound/blob/main/CLA.md
+          branch: cla-signatures
+          allowlist: "netooran,dependabot[bot],github-actions[bot]"
+          lock-pullrequest-aftermerge: "false"
+          use-dco-flag: "false"
+          custom-pr-sign-comment: "I have read the CLA Document and I hereby sign the CLA"
+          create-file-commit-message: "chore: create the CLA signature file"
+          signed-commit-message: "chore: record CLA signature by $contributorName"
+          custom-notsigned-prcomment: |
+            Thanks for the pull request. callbound asks for a contributor license agreement before a contribution is merged.
+
+            Read https://github.com/netooran/callbound/blob/main/CLA.md
+            You keep the copyright. The agreement also licenses the maintainer to distribute the contribution under other terms. The public tree stays AGPL-3.0-or-later. The text is a template that has not had a lawyer's review.
+
+            To sign, post a comment whose body is this sentence and nothing else:
+
+            I have read the CLA Document and I hereby sign the CLA
+
+            The check accepts that comment only when the whole body is that sentence. Whitespace at the ends, including blank lines, is ignored, and letter case does not matter. Any other text does not sign. One signature covers later pull requests from the same GitHub login. The accounts netooran, dependabot[bot], and github-actions[bot] are allowlisted.
+          custom-allsigned-prcomment: |
+            CLA check: every contributor on this pull request has signed the CLA, or is on the allowlist.
+            https://github.com/netooran/callbound/blob/main/CLA.md
