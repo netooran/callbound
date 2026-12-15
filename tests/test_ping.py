@@ -18,7 +18,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 async def test_ping_is_the_only_tool() -> None:
     async with Client(mcp, raise_exceptions=True) as client:
         listed = await client.list_tools()
-        assert [tool.name for tool in listed.tools] == ["ping"]
+        assert [tool.name for tool in listed.tools] == [
+            "ping",
+            "approve_proposal",
+            "decline_proposal",
+        ]
         tool = listed.tools[0]
         assert tool.title == "Ping"
         assert tool.annotations is not None
@@ -26,6 +30,15 @@ async def test_ping_is_the_only_tool() -> None:
         assert tool.annotations.idempotent_hint is True
         assert tool.annotations.destructive_hint is False
         assert tool.annotations.open_world_hint is False
+        approve = listed.tools[1]
+        decline = listed.tools[2]
+        assert approve.title == "Approve proposal"
+        assert decline.title == "Decline proposal"
+        for decision in (approve, decline):
+            assert decision.annotations is not None
+            assert decision.annotations.read_only_hint is False
+            assert decision.annotations.idempotent_hint is True
+            assert decision.annotations.open_world_hint is False
 
         result = await client.call_tool("ping", {})
 
@@ -49,7 +62,11 @@ async def test_ping_over_stdio() -> None:
         listed = await client.list_tools()
         result = await client.call_tool("ping", {})
 
-    assert [tool.name for tool in listed.tools] == ["ping"]
+    assert [tool.name for tool in listed.tools] == [
+        "ping",
+        "approve_proposal",
+        "decline_proposal",
+    ]
     assert result.is_error is False
     assert result.structured_content == {
         "status": "ok",

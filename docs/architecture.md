@@ -9,12 +9,13 @@ src/callbound/
   __init__.py     package version, read from project metadata
   __main__.py     python -m callbound
   clock.py        UTC timestamps; tests pin CALLBOUND_NOW
-  server.py       MCP server, stdio only, tool: ping
+  gate.py         confirm checkbox, or a pending proposal when the client cannot ask
+  server.py       MCP server, stdio only: ping, approve_proposal, decline_proposal
   store/          SQLite sample ledger, category overlay, audit log, idempotency keys
-tests/            ping, audit log, exact-call binding, and idempotency
+tests/            ping, audit log, exact-call binding, idempotency, and the write gate
 ```
 
-`server.py` builds an `MCPServer`, registers `ping`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`. The server instructions string tells a client that there is no ledger tool. The store module is not opened by `ping`.
+`server.py` builds an `MCPServer`, registers `ping`, `approve_proposal`, and `decline_proposal`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`, and does not open the ledger. `approve_proposal` applies one stored snapshot. `decline_proposal` drops it.
 
 The dependency is `mcp` 2.3.0 (MIT). SQLite comes from the standard library. There is no HTTP server and no model client in the project dependencies.
 
@@ -72,7 +73,7 @@ Hosted Claude, ChatGPT, and Grok reach a remote server over public HTTPS. A proc
 
 ## Writes
 
-Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). It stays pending until `approve_proposal` for that exact snapshot. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change, its idempotency row, and its `apply` audit row commit in one SQLite transaction. A retry of the same key records `replay` and does not write again. It is not a second product.
+Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). When the client declares form elicitation, the server returns a form with one confirm checkbox and the exact call. Checking it and retrying that same call applies the write. Decline and cancel store nothing. A client that cannot show the form gets a pending id, and nothing is written until `approve_proposal`. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change, its idempotency row, and its `apply` audit row commit in one SQLite transaction. A retry of the same key records `replay` and does not write again. It is not a second product.
 
 Imported source rows and the statement content hash stay as imported. A category or a transfer mark is an overlay.
 

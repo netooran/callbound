@@ -35,6 +35,20 @@ CREATE TABLE IF NOT EXISTS transaction_categories (
     FOREIGN KEY (transaction_id) REFERENCES transactions (id)
 );
 
+CREATE TABLE IF NOT EXISTS pending_proposals (
+    pending_id TEXT PRIMARY KEY,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    tool TEXT NOT NULL,
+    arguments_json TEXT NOT NULL,
+    call_digest TEXT NOT NULL,
+    diff_json TEXT NOT NULL,
+    preview TEXT NOT NULL,
+    subjects_json TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'declined')),
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS idempotency_keys (
     idempotency_key TEXT PRIMARY KEY,
     call_digest TEXT NOT NULL,

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """stdio MCP entry point.
 
-This build exposes ping only. Statement ingest, reads, and gated writes are
-not part of the skeleton.
+ping is the health check. approve_proposal and decline_proposal decide a
+stored snapshot. Write tools that create a snapshot are registered separately.
 """
 
 from mcp.server import MCPServer
@@ -11,10 +11,13 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from callbound import __version__
+from callbound.gate import register_decision_tools
 
 INSTRUCTIONS = (
     "callbound is a pre-alpha local stdio MCP server. "
-    "The only tool is ping. It does not read or write a ledger."
+    "ping does not read or write a ledger. "
+    "approve_proposal applies one stored pending snapshot and no other call. "
+    "decline_proposal drops that snapshot and leaves the ledger unchanged."
 )
 
 mcp = MCPServer(
@@ -49,6 +52,9 @@ def ping() -> PingResult:
     Do not use it for transactions, categories, or writes. This build has no ledger.
     """
     return PingResult(status="ok", name="callbound", version=__version__)
+
+
+register_decision_tools(mcp)
 
 
 def main() -> None:

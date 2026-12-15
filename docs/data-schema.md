@@ -168,6 +168,24 @@ One row for each propose, approve, decline, cancel, apply, and replay (#16). An 
 | `pending_id` | text, nullable | Set when the row belongs to a pending proposal. |
 | `subjects_json` | text | JSON array of transaction ids the row is about. |
 
+### pending_proposals
+
+A snapshot returned when the client cannot show a confirm checkbox (#13). `approve_proposal` applies that snapshot only, and only while the current diff still matches `diff_json`. `decline_proposal` sets `status` to `declined` and does not change the overlay.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `pending_id` | text | Primary key. Derived from the idempotency key. |
+| `idempotency_key` | text | Unique. A second call with the same key returns this row. |
+| `tool` | text | Tool name. |
+| `arguments_json` | text | Canonical arguments. Approve uses these, not a new payload. |
+| `call_digest` | text | Digest of `tool` and `arguments_json`. |
+| `diff_json` | text | The diff shown to the caller. |
+| `preview` | text | Tool, arguments, and diff, in full. |
+| `subjects_json` | text | JSON array of transaction ids. |
+| `status` | text | `pending`, `approved`, or `declined`. |
+| `result_json` | text | The pending result returned to the client. |
+| `created_at` | text | UTC timestamp. |
+
 ### idempotency_keys
 
 One row per client-supplied key, written in the same transaction as the write it names (#15). A retry with the same key and the same canonical arguments returns `result_json` and adds an audit row with action `replay`. The same key with different arguments is refused and stores nothing new.

@@ -1,6 +1,6 @@
 # Contributing
 
-callbound is early. The server exposes `ping` and nothing else. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
+callbound is early. The server exposes `ping`, `approve_proposal`, and `decline_proposal`. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
 
 ## Setup
 
@@ -108,7 +108,7 @@ To ask for a bank or gateway without writing the parser, use the "Importer or ba
 
 ## Proposing a write
 
-The skeleton has no write tools. Writes are a safety feature planned in v0.5 ([ROADMAP.md](ROADMAP.md), issues #9–#18), not the description of the product. A proposal should be a feature issue before the code, and it should spell out:
+Write tools are not registered yet. `approve_proposal` and `decline_proposal` decide a stored snapshot and do not invent a new write. Writes are a safety feature planned in v0.5 ([ROADMAP.md](ROADMAP.md), issues #9–#18), not the description of the product. A proposal should be a feature issue before the code, and it should spell out:
 
 - the exact call, including every argument
 - the preview shown before anything is stored
