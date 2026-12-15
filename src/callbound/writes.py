@@ -40,12 +40,21 @@ def _stable_id(prefix: str, idempotency_key: str) -> str:
     return f"{prefix}_{digest}"
 
 
-def _matching_ids(conn: sqlite3.Connection, match: str) -> list[str]:
-    rows = conn.execute(
-        "SELECT id FROM transactions WHERE instr(narration, ?) > 0 ORDER BY id",
-        (match,),
-    ).fetchall()
-    return [str(row["id"]) for row in rows]
+def _matching_rows(conn: sqlite3.Connection, match: str) -> list[sqlite3.Row]:
+    return list(
+        conn.execute(
+            """
+            SELECT transactions.id, transactions.narration, transactions.amount_minor,
+                   transactions.currency, transactions.booked_on, categories.category
+            FROM transactions
+            LEFT JOIN transaction_categories AS categories
+              ON categories.transaction_id = transactions.id
+            WHERE instr(transactions.narration, ?) > 0
+            ORDER BY transactions.id
+            """,
+            (match,),
+        ).fetchall()
+    )
 
 
 def describe_tag(
@@ -87,8 +96,25 @@ def describe_rule(
     """Preview the rule and the sample rows whose narration contains the match."""
     match = _required_text(arguments.get("match"), "match")
     category = _required_text(arguments.get("category"), "category")
-    transaction_ids = _matching_ids(conn, match)
-    diff = {"match": match, "category": category, "transaction_ids": transaction_ids}
+    rows = _matching_rows(conn, match)
+    transaction_ids = [str(row["id"]) for row in rows]
+    matches = [
+        {
+            "transaction_id": str(row["id"]),
+            "narration": str(row["narration"]),
+            "amount_minor": int(row["amount_minor"]),
+            "currency": str(row["currency"]),
+            "before": None if row["category"] is None else str(row["category"]),
+            "after": category,
+        }
+        for row in rows
+    ]
+    diff = {
+        "match": match,
+        "category": category,
+        "transaction_ids": transaction_ids,
+        "matches": matches,
+    }
     return diff, transaction_ids
 
 
@@ -100,7 +126,7 @@ def apply_rule(conn: sqlite3.Connection, arguments: Mapping[str, Any]) -> dict[s
         "INSERT INTO category_rules (id, match_text, category) VALUES (?, ?, ?)",
         (rule_id, match, category),
     )
-    transaction_ids = _matching_ids(conn, match)
+    transaction_ids = [str(row["id"]) for row in _matching_rows(conn, match)]
     for transaction_id in transaction_ids:
         conn.execute(
             """
@@ -118,16 +144,15 @@ def apply_rule(conn: sqlite3.Connection, arguments: Mapping[str, Any]) -> dict[s
     }
 
 
-def describe_transfer(
-    conn: sqlite3.Connection, arguments: Mapping[str, Any]
-) -> tuple[dict[str, Any], list[str]]:
-    """Preview the transactions that would be linked."""
-    raw = arguments.get("transaction_ids")
+def _transfer_lines(
+    conn: sqlite3.Connection, raw: object
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """Validate a transfer set and return its ids and preview lines."""
     if not isinstance(raw, list) or not all(isinstance(item, str) and item.strip() for item in raw):
         raise LedgerError("transaction_ids must be a list of transaction ids")
     if len(raw) < 2 or len(set(raw)) != len(raw):
         raise LedgerError("a transfer needs two distinct transactions")
-    narrations: dict[str, str] = {}
+    lines: list[dict[str, Any]] = []
     for transaction_id in raw:
         row = get_transaction(conn, transaction_id)
         if row is None:
@@ -138,19 +163,43 @@ def describe_transfer(
         ).fetchone()
         if linked is not None:
             raise LedgerError(f"{transaction_id} is already in a transfer")
-        narrations[transaction_id] = str(row["narration"])
-    return {"transaction_ids": list(raw), "narrations": narrations}, list(raw)
+        lines.append(
+            {
+                "transaction_id": str(row["id"]),
+                "booked_on": str(row["booked_on"]),
+                "amount_minor": int(row["amount_minor"]),
+                "currency": str(row["currency"]),
+                "narration": str(row["narration"]),
+            }
+        )
+    currencies = {str(line["currency"]) for line in lines}
+    if len(currencies) != 1:
+        raise LedgerError("a transfer must use one currency")
+    amounts = [int(line["amount_minor"]) for line in lines]
+    if all(amount < 0 for amount in amounts):
+        raise LedgerError("a transfer cannot link only debits")
+    if sum(amounts) != 0:
+        raise LedgerError("a transfer must net to zero")
+    return [str(item) for item in raw], lines
+
+
+def describe_transfer(
+    conn: sqlite3.Connection, arguments: Mapping[str, Any]
+) -> tuple[dict[str, Any], list[str]]:
+    """Preview the transactions that would be linked."""
+    transaction_ids, lines = _transfer_lines(conn, arguments.get("transaction_ids"))
+    currency = str(lines[0]["currency"])
+    diff = {
+        "transaction_ids": transaction_ids,
+        "lines": lines,
+        "currency": currency,
+        "net_minor": 0,
+    }
+    return diff, transaction_ids
 
 
 def apply_transfer(conn: sqlite3.Connection, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    transaction_ids = [str(item) for item in arguments["transaction_ids"]]
-    for transaction_id in transaction_ids:
-        linked = conn.execute(
-            "SELECT 1 FROM transfer_members WHERE transaction_id = ?",
-            (transaction_id,),
-        ).fetchone()
-        if linked is not None:
-            raise LedgerError(f"{transaction_id} is already in a transfer")
+    transaction_ids, _lines = _transfer_lines(conn, arguments.get("transaction_ids"))
     transfer_id = _stable_id("xfer", str(arguments["idempotency_key"]))
     conn.execute("INSERT INTO transfer_groups (id) VALUES (?)", (transfer_id,))
     for transaction_id in transaction_ids:
@@ -268,7 +317,7 @@ def register_write_tools(server: MCPServer) -> None:
     register_spec(WriteSpec("mark_transfer", describe_transfer, apply_transfer))
     annotations = ToolAnnotations(
         read_only_hint=False,
-        destructive_hint=False,
+        destructive_hint=True,
         idempotent_hint=True,
         open_world_hint=False,
     )

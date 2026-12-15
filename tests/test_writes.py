@@ -211,3 +211,112 @@ async def test_mark_transfer_rejects_a_short_or_unknown_set(ledger: sqlite3.Conn
     assert missing.is_error is True
     assert "unknown transaction" in missing.content[0].text
     assert _view(ledger)["transfers"] == []
+
+
+@pytest.mark.anyio
+async def test_rule_preview_shows_a_hand_set_category_and_rechecks_it(
+    ledger: sqlite3.Connection,
+) -> None:
+    ledger.execute(
+        "INSERT INTO transaction_categories (transaction_id, category) VALUES (?, ?)",
+        ("txn_sample_002", "rent"),
+    )
+    ledger.commit()
+    async with Client(mcp) as client:
+        pending = await client.call_tool(
+            "add_category_rule",
+            {"match": "TRANSFER", "category": "misc", "idempotency_key": "rule-hand"},
+        )
+    assert pending.is_error is False
+    matches = {row["transaction_id"]: row for row in pending.structured_content["diff"]["matches"]}
+    assert matches["txn_sample_002"]["before"] == "rent"
+    assert matches["txn_sample_002"]["narration"] == "TRANSFER TO SAVINGS"
+    assert matches["txn_sample_002"]["amount_minor"] == -125000
+    assert matches["txn_sample_003"]["before"] is None
+    assert matches["txn_sample_002"]["after"] == "misc"
+
+    ledger.execute(
+        "UPDATE transaction_categories SET category = 'food' WHERE transaction_id = ?",
+        ("txn_sample_002",),
+    )
+    ledger.commit()
+    async with Client(mcp) as client:
+        refused = await client.call_tool(
+            "approve_proposal",
+            {"pending_id": pending.structured_content["pending_id"]},
+        )
+
+    assert refused.is_error is True
+    assert "ledger changed" in refused.content[0].text
+    assert get_category(ledger, "txn_sample_002") == "food"
+    assert _view(ledger)["rules"] == []
+
+
+@pytest.mark.anyio
+async def test_transfer_rejects_two_debits_and_quotes_amount_and_date(
+    ledger: sqlite3.Connection,
+) -> None:
+    async with Client(mcp) as client:
+        debits = await client.call_tool(
+            "mark_transfer",
+            {
+                "transaction_ids": ["txn_sample_001", "txn_sample_002"],
+                "idempotency_key": "two-debits",
+            },
+        )
+        pending = await client.call_tool("mark_transfer", TRANSFER)
+
+    assert debits.is_error is True
+    assert "only debits" in debits.content[0].text
+    assert pending.is_error is False
+    lines = {row["transaction_id"]: row for row in pending.structured_content["diff"]["lines"]}
+    assert lines["txn_sample_002"]["booked_on"] == "2026-01-16"
+    assert lines["txn_sample_002"]["amount_minor"] == -125000
+    assert lines["txn_sample_002"]["currency"] == "INR"
+    assert lines["txn_sample_003"]["amount_minor"] == 125000
+    assert pending.structured_content["diff"]["net_minor"] == 0
+    assert _view(ledger)["transfers"] == []
+
+
+@pytest.mark.anyio
+async def test_transfer_rejects_mixed_currencies(ledger: sqlite3.Connection) -> None:
+    ledger.execute(
+        """
+        INSERT INTO transactions (id, booked_on, amount_minor, currency, narration)
+        VALUES ('txn_sample_usd', '2026-01-16', 125000, 'USD', 'TRANSFER FROM CURRENT')
+        """
+    )
+    ledger.commit()
+    async with Client(mcp) as client:
+        refused = await client.call_tool(
+            "mark_transfer",
+            {
+                "transaction_ids": ["txn_sample_002", "txn_sample_usd"],
+                "idempotency_key": "mixed-currency",
+            },
+        )
+
+    assert refused.is_error is True
+    assert "one currency" in refused.content[0].text
+    assert _view(ledger)["transfers"] == []
+
+
+@pytest.mark.anyio
+async def test_transfer_rejects_a_nonzero_net(ledger: sqlite3.Connection) -> None:
+    ledger.execute(
+        "UPDATE transactions SET amount_minor = ? WHERE id = ?",
+        (100000, "txn_sample_003"),
+    )
+    ledger.commit()
+    async with Client(mcp) as client:
+        refused = await client.call_tool(
+            "mark_transfer",
+            {
+                "transaction_ids": ["txn_sample_002", "txn_sample_003"],
+                "idempotency_key": "nonzero-net",
+            },
+        )
+
+    assert refused.is_error is True
+    assert "net to zero" in refused.content[0].text
+    assert _view(ledger)["transfers"] == []

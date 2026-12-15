@@ -199,7 +199,7 @@ One row per client-supplied key, written in the same transaction as the write it
 
 ### category_rules
 
-A rule added by `add_category_rule` (#10). `match_text` is a literal substring of `transactions.narration`, not a pattern. Applying the rule also sets `transaction_categories` on the rows that match at that moment.
+A rule added by `add_category_rule` (#10). `match_text` is a literal substring of `transactions.narration`, not a pattern. Applying the rule also sets `transaction_categories` on the rows that match at that moment. The preview lists each match with the category already on that row, so a later change to that category makes the pending snapshot refuse.
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -209,7 +209,7 @@ A rule added by `add_category_rule` (#10). `match_text` is a literal substring o
 
 ### transfer_groups and transfer_members
 
-A link created by `mark_transfer` (#11). A transaction is in at most one group.
+A link created by `mark_transfer` (#11). A transaction is in at most one group. The set must use one currency and the signed amounts must net to zero, so two debits are refused. The preview quotes each row's booked date, amount, and currency.
 
 | Table | Column | Type | Notes |
 | --- | --- | --- | --- |

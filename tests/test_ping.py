@@ -49,6 +49,7 @@ async def test_registered_tools_include_ping() -> None:
             write = next(tool for tool in listed.tools if tool.name == name)
             assert write.annotations is not None
             assert write.annotations.read_only_hint is False
+            assert write.annotations.destructive_hint is True
             assert write.annotations.idempotent_hint is True
             assert write.annotations.open_world_hint is False
 
