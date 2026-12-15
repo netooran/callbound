@@ -168,13 +168,23 @@ One row for each propose, approve, decline, cancel, apply, and replay (#16). An 
 | `pending_id` | text, nullable | Set when the row belongs to a pending proposal. |
 | `subjects_json` | text | JSON array of transaction ids the row is about. |
 
+### idempotency_keys
+
+One row per client-supplied key, written in the same transaction as the write it names (#15). A retry with the same key and the same canonical arguments returns `result_json` and adds an audit row with action `replay`. The same key with different arguments is refused and stores nothing new.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `idempotency_key` | text | Primary key. Required on a write. Blank keys are refused. |
+| `call_digest` | text | Digest of the tool and arguments that first completed for this key. |
+| `result_json` | text | Canonical JSON of the first result. |
+| `created_at` | text | UTC timestamp from the same clock as `audit_events.occurred_at`. |
+
 ## Later overlays
 
 Not created yet. Listed so importers do not stuff them into `raw`.
 
 - A category rule, set by `add_category_rule` (#10). The category overlay table above is the place a category lands; the tool is not registered yet.
 - A transfer group, set by `mark_transfer` (#11).
-- Idempotency keys for retries (#15).
 
 Those updates must not change `raw`, `content_sha256`, or `source_locator`. A category written through the overlay does not change `narration` or `amount_minor`.
 

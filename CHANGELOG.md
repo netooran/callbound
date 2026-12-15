@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A local SQLite ledger with fictional sample transactions, a category overlay, and an `audit_events` table. The default file is `$CALLBOUND_DATA_DIR/callbound.sqlite` (`.callbound` when unset). `:memory:` is an explicit `CALLBOUND_LEDGER` opt-in. An approval applies only when the tool and the canonical arguments match, and an applied change commits in the same transaction as its audit row (issues #16 and #14).
+- Required idempotency keys. The same key and the same arguments return the first result and record a replay. The same key with different arguments is refused (issue #15).
 - Docs for the purpose, architecture, a draft schema, privacy, self-hosting, agent connection, the planned bring-your-own-key module, and importer rules.
 - `CLA.md`, a CLA Assistant Lite workflow pinned to a commit SHA, `TRADEMARKS.md`, and `MAINTAINERS.md`.
 - An issue form for an importer or bank request.

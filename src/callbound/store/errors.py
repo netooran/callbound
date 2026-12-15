@@ -9,3 +9,7 @@ class LedgerError(Exception):
 
 class ApprovalMismatch(LedgerError):
     """An approval for one call was presented for a different call."""
+
+
+class IdempotencyConflict(LedgerError):
+    """An idempotency key was reused with arguments that do not match."""

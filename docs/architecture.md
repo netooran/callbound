@@ -10,8 +10,8 @@ src/callbound/
   __main__.py     python -m callbound
   clock.py        UTC timestamps; tests pin CALLBOUND_NOW
   server.py       MCP server, stdio only, tool: ping
-  store/          SQLite sample ledger, category overlay, audit log
-tests/            ping, audit log, and exact-call binding
+  store/          SQLite sample ledger, category overlay, audit log, idempotency keys
+tests/            ping, audit log, exact-call binding, and idempotency
 ```
 
 `server.py` builds an `MCPServer`, registers `ping`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`. The server instructions string tells a client that there is no ledger tool. The store module is not opened by `ping`.
@@ -72,7 +72,7 @@ Hosted Claude, ChatGPT, and Grok reach a remote server over public HTTPS. A proc
 
 ## Writes
 
-Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). It stays pending until `approve_proposal` for that exact snapshot. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change and its `apply` audit row commit in one SQLite transaction. It is not a second product.
+Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). It stays pending until `approve_proposal` for that exact snapshot. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change, its idempotency row, and its `apply` audit row commit in one SQLite transaction. A retry of the same key records `replay` and does not write again. It is not a second product.
 
 Imported source rows and the statement content hash stay as imported. A category or a transfer mark is an overlay.
 

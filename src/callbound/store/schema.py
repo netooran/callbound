@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS transaction_categories (
     FOREIGN KEY (transaction_id) REFERENCES transactions (id)
 );
 
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    idempotency_key TEXT PRIMARY KEY,
+    call_digest TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     occurred_at TEXT NOT NULL,
