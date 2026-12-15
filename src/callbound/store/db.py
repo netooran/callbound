@@ -26,6 +26,9 @@ def ledger_path() -> str:
     `CALLBOUND_LEDGER` overrides the path. `:memory:` is the only in-memory
     opt-in. When the variable is unset, the file is
     `$CALLBOUND_DATA_DIR/callbound.sqlite`, or `.callbound/callbound.sqlite`.
+    `.callbound` is relative to the process start folder. Set
+    `CALLBOUND_DATA_DIR` to an absolute path so a host that launches from
+    another folder does not open a different empty ledger.
     """
     raw = os.environ.get(_LEDGER_ENV, "").strip()
     if raw == _MEMORY:

@@ -131,7 +131,7 @@ Provenance for the import itself, beside the hash on the statement.
 
 ## Ledger the server creates
 
-Opened when a ledger function runs. The file is `$CALLBOUND_DATA_DIR/callbound.sqlite`, and `CALLBOUND_DATA_DIR` defaults to `.callbound`. `CALLBOUND_LEDGER` overrides that path. `CALLBOUND_LEDGER=:memory:` is the explicit opt-in that stores nothing on disk; those rows disappear when the connection closes. Sample rows are seeded when the transactions table is empty. They are fictional. They are not an import of a statement file.
+Opened when a ledger function runs. The file is `$CALLBOUND_DATA_DIR/callbound.sqlite`, and `CALLBOUND_DATA_DIR` defaults to `.callbound`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. `CALLBOUND_LEDGER` overrides that path. `CALLBOUND_LEDGER=:memory:` is the explicit opt-in that stores nothing on disk; those rows disappear when the connection closes. Sample rows are seeded when the transactions table is empty. They are fictional. They are not an import of a statement file.
 
 ### transactions
 

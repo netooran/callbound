@@ -13,7 +13,7 @@ uv sync
 uv run callbound
 ```
 
-That process speaks MCP on stdin and stdout and answers `ping`. It binds no port and stores no statements. `ping` does not create a database file. The first ledger call creates `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. `CALLBOUND_LEDGER` picks a different file. `CALLBOUND_LEDGER=:memory:` keeps the ledger in memory for that connection only. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
+That process speaks MCP on stdin and stdout and answers `ping`. It binds no port and stores no statements. `ping` does not create a database file. The first ledger call creates `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. `CALLBOUND_LEDGER` picks a different file. `CALLBOUND_LEDGER=:memory:` keeps the ledger in memory for that connection only. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
 
 ```bash
 uv run pytest

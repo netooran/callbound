@@ -26,7 +26,7 @@ This repository is a pre-alpha skeleton. The process starts, speaks MCP over std
 
 `uv run pytest` checks that the process starts and that `ping` returns the package version (`0.1.0.dev0`).
 
-A local SQLite ledger holds fictional sample rows, a category overlay, and an audit log. `ping` does not open it. The first ledger call writes `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. Set `CALLBOUND_LEDGER` to another path, or to `:memory:` to discard the ledger when the connection closes.
+A local SQLite ledger holds fictional sample rows, a category overlay, and an audit log. `ping` does not open it. The first ledger call writes `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. Set `CALLBOUND_LEDGER` to another path, or to `:memory:` to discard the ledger when the connection closes.
 
 These are not in the tree yet: statement ingest, importers, query tools, a remote HTTP listener, OAuth, the built-in agent, write tools, and the reconciliation demo. [ROADMAP.md](ROADMAP.md) is the list of what comes next. This README does not keep a second copy.
 
