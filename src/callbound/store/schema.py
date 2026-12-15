@@ -1,0 +1,82 @@
+# Copyright (c) 2026 Sarath VS
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Ledger tables the process creates.
+
+Statement, settlement, and reconciliation tables in the schema doc stay a
+draft. This module creates the sample ledger the write gate mutates, and
+the audit log that records those calls.
+"""
+
+import sqlite3
+
+# Fictional rows so a write has something to overlay. Not a statement import.
+SAMPLE_TRANSACTIONS: tuple[tuple[str, str, int, str, str], ...] = (
+    ("txn_sample_001", "2026-01-15", -125000, "INR", "CARD SWIPE MARKET"),
+    ("txn_sample_002", "2026-01-16", -125000, "INR", "TRANSFER TO SAVINGS"),
+    ("txn_sample_003", "2026-01-16", 125000, "INR", "TRANSFER FROM CURRENT"),
+)
+
+AUDIT_ACTIONS: frozenset[str] = frozenset(
+    {"propose", "approve", "decline", "cancel", "apply", "replay"}
+)
+
+_DDL = """
+CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    booked_on TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    narration TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transaction_categories (
+    transaction_id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    FOREIGN KEY (transaction_id) REFERENCES transactions (id)
+);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    occurred_at TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (
+        action IN ('propose', 'approve', 'decline', 'cancel', 'apply', 'replay')
+    ),
+    tool TEXT NOT NULL,
+    arguments_json TEXT NOT NULL,
+    call_digest TEXT NOT NULL,
+    idempotency_key TEXT,
+    pending_id TEXT,
+    subjects_json TEXT NOT NULL
+);
+"""
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Create tables and seed sample transactions once."""
+    conn.executescript(_DDL)
+    conn.executemany(
+        """
+        INSERT OR IGNORE INTO transactions (
+            id, booked_on, amount_minor, currency, narration
+        ) VALUES (?, ?, ?, ?, ?)
+        """,
+        SAMPLE_TRANSACTIONS,
+    )
+    conn.commit()
+
+
+def get_transaction(conn: sqlite3.Connection, transaction_id: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id, booked_on, amount_minor, currency, narration FROM transactions WHERE id = ?",
+        (transaction_id,),
+    ).fetchone()
+
+
+def get_category(conn: sqlite3.Connection, transaction_id: str) -> str | None:
+    row = conn.execute(
+        "SELECT category FROM transaction_categories WHERE transaction_id = ?",
+        (transaction_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return str(row["category"])

@@ -13,7 +13,7 @@ uv sync
 uv run callbound
 ```
 
-That process speaks MCP on stdin and stdout and answers `ping`. It binds no port, writes no database, and stores no statements. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
+That process speaks MCP on stdin and stdout and answers `ping`. It binds no port and stores no statements. `ping` does not create a database file. A ledger file is created only when `CALLBOUND_LEDGER` points at a path and a ledger function runs. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
 
 ```bash
 uv run pytest
@@ -35,7 +35,7 @@ ${CALLBOUND_DATA_DIR:-./.callbound}/
 
 `.gitignore` already ignores `*.db`, `*.sqlite`, and `*.sqlite3`. The data directory should stay out of git. Do not point it at a synced folder unless you mean for those statements to be copied to that sync provider.
 
-Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database plus the `files/` tree. There is nothing to back up in the skeleton beyond the git checkout.
+Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database plus the `files/` tree. If you set `CALLBOUND_LEDGER`, that file is the ledger to copy. The default `uv run callbound` process does not create it.
 
 Upgrades are `git pull` and `uv sync` until a release process exists. There are no git tags and no GitHub releases. The version string `0.1.0.dev0` is the tree version, not a release.
 

@@ -11,7 +11,7 @@ callbound stores financial records so an agent can query them. This page says wh
 
 ## What is true today
 
-The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`. There is no database and no statement parser.
+The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`, and it does not open the ledger. A SQLite file is created only when `CALLBOUND_LEDGER` is set and a ledger function runs. When that variable is unset, a ledger call uses an in-memory database for the process. There is still no statement parser.
 
 stdio has no authentication. A person who can start the process can call `ping`. The MCP authorization spec tells stdio servers not to use the OAuth flow. That is acceptable here because the tool exposes no financial data. It will not be acceptable as the only control once the process holds statements and listens on a network port.
 

@@ -8,21 +8,22 @@ The running code is small. This document separates that from the layout the rest
 src/callbound/
   __init__.py     package version, read from project metadata
   __main__.py     python -m callbound
+  clock.py        UTC timestamps; tests pin CALLBOUND_NOW
   server.py       MCP server, stdio only, tool: ping
-tests/            ping, in-process and over stdio
+  store/          SQLite sample ledger, category overlay, audit log
+tests/            ping, audit log, and exact-call binding
 ```
 
-`server.py` builds an `MCPServer`, registers `ping`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`. The server instructions string tells a client that there is no ledger.
+`server.py` builds an `MCPServer`, registers `ping`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`. The server instructions string tells a client that there is no ledger tool. The store module is not opened by `ping`.
 
-The dependency is `mcp` 2.3.0 (MIT). There is no database driver, no HTTP server, and no model client in the project dependencies.
+The dependency is `mcp` 2.3.0 (MIT). SQLite comes from the standard library. There is no HTTP server and no model client in the project dependencies.
 
 ## Planned layout
 
-These packages are the intended homes for later work. Do not add them as empty shells until the code that belongs there is real.
+`store/` is in the tree for the sample ledger and the audit log. Ingest and query tools are not. These packages are the intended homes for later work. Do not add them as empty shells until the code that belongs there is real.
 
 ```text
 src/callbound/
-  store/          schema, SQLite, ingest, queries
   importers/      one module per file layout, pure parsing
   agent/          bring-your-own-key agent (callbound.agent)
 ```
@@ -30,7 +31,7 @@ src/callbound/
 | Module | Role | Version |
 | --- | --- | --- |
 | `callbound.server` | MCP tools. stdio today. Streamable HTTP and OAuth 2.1 in v0.3. | now / v0.3 |
-| `callbound.store` | The record: accounts, statements, transactions, settlements, provenance. Reads. Later, approved writes. | v0.1 onward |
+| `callbound.store` | Sample transactions, a category overlay, and the audit log. Statement ingest and reads are still later. Approved writes use this ledger. | now, ingest later |
 | `callbound.importers` | Turn statement bytes into rows. No network, no model calls, no direct SQL. | v0.2 |
 | `callbound.agent` | A client of the store. The operator supplies a model API key. Same repository. | v0.4 |
 
@@ -71,7 +72,7 @@ Hosted Claude, ChatGPT, and Grok reach a remote server over public HTTPS. A proc
 
 ## Writes
 
-Read tools, once they exist, are ungated. Write tools, in v0.5, apply only after the user approves that exact call, with an idempotency key and an audit row. Issues #9–#18. The gate sits in front of the store mutation. It is a safety control so an agent cannot recategorise or mark a transfer by surprise. It is not a second product.
+Read tools, once they exist, are ungated. Write tools, in v0.5, apply only after the user approves that exact call, with an idempotency key and an audit row. Issues #9–#18. The gate sits in front of the store mutation. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change and its `apply` audit row commit in one SQLite transaction. It is a safety control so an agent cannot recategorise or mark a transfer by surprise. It is not a second product.
 
 Imported source rows and the statement content hash stay as imported. A category or a transfer mark is an overlay.
 

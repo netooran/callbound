@@ -26,7 +26,9 @@ This repository is a pre-alpha skeleton. The process starts, speaks MCP over std
 
 `uv run pytest` checks that the process starts and that `ping` returns the package version (`0.1.0.dev0`).
 
-These are not in the tree yet: statement ingest, a database, importers, query tools, a remote HTTP listener, OAuth, the built-in agent, write tools, and the reconciliation demo. [ROADMAP.md](ROADMAP.md) is the list of what comes next. This README does not keep a second copy.
+A local SQLite ledger can hold fictional sample rows, a category overlay, and an audit log. `ping` does not open it. Set `CALLBOUND_LEDGER` to a path to persist the file; otherwise a ledger call stays in memory for the process.
+
+These are not in the tree yet: statement ingest, importers, query tools, a remote HTTP listener, OAuth, the built-in agent, write tools, and the reconciliation demo. [ROADMAP.md](ROADMAP.md) is the list of what comes next. This README does not keep a second copy.
 
 ## Who it is for
 

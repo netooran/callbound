@@ -1,6 +1,6 @@
 # Data schema
 
-> **Draft.** This is a proposal for review. The server does not create these tables. `ping` is the only tool. Names can change before an importer is merged. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
+> **Draft for statement ingest.** The server creates a smaller ledger: fictional sample transactions, a category overlay, and `audit_events`. `ping` does not open it. The account, statement, settlement, and reconciliation tables below are still a proposal and are not created. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
 
 The store is the record. Agents query it. Importers fill it. The shape below is what v0.1 (sample ingest and reads) and v0.2 (real layouts) should aim at. Write-side concepts from v0.5 (categories, transfer groups, audit events) are named at the end so they have a place to land without rewriting source rows.
 
@@ -129,15 +129,54 @@ Provenance for the import itself, beside the hash on the statement.
 | `rows_read`, `rows_written`, `error_count` | integer | |
 | `messages` | json | Warnings and errors. No copy of the file body. |
 
+## Ledger the server creates
+
+Opened when a ledger function runs. `CALLBOUND_LEDGER` is the sqlite path. When that variable is unset, the database is in memory for the process and no file is written. Sample rows are seeded when the transactions table is empty. They are fictional. They are not an import of a statement file.
+
+### transactions
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | text | Primary key. Sample ids are `txn_sample_001`, `txn_sample_002`, and `txn_sample_003`. |
+| `booked_on` | text | ISO-8601 date. |
+| `amount_minor` | integer | Signed minor units. |
+| `currency` | text | ISO 4217. The samples use `INR`. |
+| `narration` | text | Description. A category update does not change this column. |
+
+### transaction_categories
+
+Overlay for a category. It does not change the transaction row.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `transaction_id` | text | Primary key. References `transactions.id`. |
+| `category` | text | The category set on that transaction. |
+
+### audit_events
+
+One row for each propose, approve, decline, cancel, apply, and replay (#16). An applied write and its `apply` row commit in the same transaction. `occurred_at` is UTC `YYYY-MM-DDTHH:MM:SSZ` from `CALLBOUND_NOW` when that variable is set, otherwise from the process clock in UTC.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Primary key. |
+| `occurred_at` | text | UTC timestamp. |
+| `action` | text | `propose`, `approve`, `decline`, `cancel`, `apply`, or `replay`. |
+| `tool` | text | Tool name the call used. |
+| `arguments_json` | text | Canonical JSON of the arguments. Object keys are sorted. |
+| `call_digest` | text | SHA-256 of the tool name and `arguments_json`. An approval matches this digest only. |
+| `idempotency_key` | text, nullable | Client-supplied key, when the call has one. |
+| `pending_id` | text, nullable | Set when the row belongs to a pending proposal. |
+| `subjects_json` | text | JSON array of transaction ids the row is about. |
+
 ## Later overlays
 
-Not in v0.1. Listed so importers do not stuff them into `raw`.
+Not created yet. Listed so importers do not stuff them into `raw`.
 
-- A category on a transaction, set by `tag_transaction` (#9) or by a rule (#10).
+- A category rule, set by `add_category_rule` (#10). The category overlay table above is the place a category lands; the tool is not registered yet.
 - A transfer group, set by `mark_transfer` (#11).
-- An audit table for proposals, decisions, applies, and replays (#16).
+- Idempotency keys for retries (#15).
 
-Those updates must not change `raw`, `content_sha256`, or `source_locator`.
+Those updates must not change `raw`, `content_sha256`, or `source_locator`. A category written through the overlay does not change `narration` or `amount_minor`.
 
 ## Open questions
 
