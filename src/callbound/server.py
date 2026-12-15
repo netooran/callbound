@@ -17,7 +17,10 @@ INSTRUCTIONS = (
     "callbound is a pre-alpha local stdio MCP server. "
     "ping does not read or write a ledger. "
     "approve_proposal applies one stored pending snapshot and no other call. "
-    "decline_proposal drops that snapshot and leaves the ledger unchanged."
+    "decline_proposal drops that snapshot and leaves the ledger unchanged. "
+    "Both tools are destructive, so a host app can prompt before they run. "
+    "On a client that shows no confirmation prompt, the caller can approve "
+    "its own pending snapshot."
 )
 
 mcp = MCPServer(

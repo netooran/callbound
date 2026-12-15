@@ -37,6 +37,7 @@ async def test_ping_is_the_only_tool() -> None:
         for decision in (approve, decline):
             assert decision.annotations is not None
             assert decision.annotations.read_only_hint is False
+            assert decision.annotations.destructive_hint is True
             assert decision.annotations.idempotent_hint is True
             assert decision.annotations.open_world_hint is False
 

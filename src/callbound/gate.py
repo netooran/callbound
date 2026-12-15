@@ -175,7 +175,7 @@ def register_decision_tools(server: MCPServer) -> None:
     """Register approve_proposal and decline_proposal on an MCP server."""
     decision_annotations = ToolAnnotations(
         read_only_hint=False,
-        destructive_hint=False,
+        destructive_hint=True,
         idempotent_hint=True,
         open_world_hint=False,
     )
@@ -205,6 +205,7 @@ def _decide(
     if not supports_form(ctx):
         return NoForm()
     diff, subjects = _spec(tool).describe(conn, copied)
+    _remember_preview(conn, key, digest, diff)
     _propose_once(
         conn,
         tool=tool,
@@ -227,7 +228,47 @@ def _stored_result(conn: sqlite3.Connection, key: str, digest: str) -> StoredRes
         return None
     if pending.call_digest != digest:
         raise IdempotencyConflict("idempotency key was already used for a different call")
+    if pending.status == "declined":
+        declined = WriteResult(
+            status="declined",
+            tool=pending.tool,
+            idempotency_key=pending.idempotency_key,
+            pending_id=pending.pending_id,
+            preview=pending.preview,
+            diff=pending.diff,
+            outcome=None,
+        )
+        return StoredResult(payload=declined.model_dump(mode="json"))
     return StoredResult(payload=pending.result)
+
+
+def _remember_preview(
+    conn: sqlite3.Connection,
+    idempotency_key: str,
+    call_digest_value: str,
+    diff: Mapping[str, Any],
+) -> None:
+    """Store the previewed diff, or refuse when a later diff does not match."""
+    stored = canonical_json(dict(diff))
+    row = conn.execute(
+        """
+        SELECT diff_json FROM call_previews
+        WHERE idempotency_key = ? AND call_digest = ?
+        """,
+        (idempotency_key, call_digest_value),
+    ).fetchone()
+    if row is None:
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO call_previews (idempotency_key, call_digest, diff_json)
+                VALUES (?, ?, ?)
+                """,
+                (idempotency_key, call_digest_value, stored),
+            )
+        return
+    if row["diff_json"] != stored:
+        raise LedgerError("the ledger changed since this proposal; confirm the call again")
 
 
 def _propose_once(
@@ -374,14 +415,16 @@ def _apply(
     conn = get_connection()
     spec = _spec(tool)
     diff, subjects = spec.describe(conn, arguments)
+    key = require_idempotency_key(arguments)
+    digest = call_digest(tool, arguments)
     if pending_id is not None:
         pending = get_pending(conn, pending_id)
         if pending is None:
             raise ToolError("unknown pending proposal")
         if canonical_json(diff) != canonical_json(pending.diff):
             raise ToolError("the ledger changed since this proposal; confirm the call again")
-    key = require_idempotency_key(arguments)
-    digest = call_digest(tool, arguments)
+    else:
+        _remember_preview(conn, key, digest, diff)
     preview = preview_message(tool, arguments, diff)
 
     def effect(connection: sqlite3.Connection) -> dict[str, Any]:

@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS pending_proposals (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS call_previews (
+    idempotency_key TEXT NOT NULL,
+    call_digest TEXT NOT NULL,
+    diff_json TEXT NOT NULL,
+    PRIMARY KEY (idempotency_key, call_digest)
+);
+
 CREATE TABLE IF NOT EXISTS idempotency_keys (
     idempotency_key TEXT PRIMARY KEY,
     call_digest TEXT NOT NULL,

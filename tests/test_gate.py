@@ -329,3 +329,47 @@ async def test_unknown_pending_id_is_a_normal_tool_error(probe: sqlite3.Connecti
     assert result.is_error is True
     assert "unknown pending proposal" in result.content[0].text
     assert list_events(probe) == []
+
+
+@pytest.mark.anyio
+async def test_retry_after_decline_reports_declined(probe: sqlite3.Connection) -> None:
+    arguments = _arguments("groceries", "key-declined-retry")
+    async with Client(_server()) as writer:
+        pending = await writer.call_tool(PROBE, arguments)
+    pending_id = pending.structured_content["pending_id"]
+    async with Client(mcp) as client:
+        declined = await client.call_tool("decline_proposal", {"pending_id": pending_id})
+    assert declined.structured_content["status"] == "declined"
+
+    async with Client(_server()) as writer:
+        again = await writer.call_tool(PROBE, arguments)
+
+    assert again.is_error is False
+    assert again.structured_content["status"] == "declined"
+    assert again.structured_content["pending_id"] == pending_id
+    assert get_category(probe, TXN) is None
+
+
+@pytest.mark.anyio
+async def test_checkbox_retry_refuses_a_changed_preview(probe: sqlite3.Connection) -> None:
+    arguments = _arguments("groceries", "key-form-drift")
+    async with Client(_server(), elicitation_callback=_advertise) as client:
+        first = await _round(client, arguments)
+        probe.execute(
+            "INSERT INTO transaction_categories (transaction_id, category) VALUES (?, ?)",
+            (TXN, "rent"),
+        )
+        probe.commit()
+        refused = await _round(
+            client,
+            arguments,
+            input_responses={
+                key: ElicitResult(action="accept", content={"confirm": True})
+                for key in first.input_requests
+            },
+            request_state=first.request_state,
+        )
+
+    assert refused.is_error is True
+    assert "ledger changed" in refused.content[0].text
+    assert get_category(probe, TXN) == "rent"
