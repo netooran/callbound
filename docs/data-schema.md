@@ -174,7 +174,7 @@ One row per client-supplied key, written in the same transaction as the write it
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `idempotency_key` | text | Primary key. Required on a write. Blank keys are refused. |
+| `idempotency_key` | text | Primary key. Required on a write. Blank keys are refused. A key longer than 200 characters is refused with its own error. |
 | `call_digest` | text | Digest of the tool and arguments that first completed for this key. |
 | `result_json` | text | Canonical JSON of the first result. |
 | `created_at` | text | UTC timestamp from the same clock as `audit_events.occurred_at`. |

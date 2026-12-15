@@ -47,6 +47,23 @@ def test_write_requires_an_idempotency_key(ledger: sqlite3.Connection) -> None:
     assert list_events(ledger) == []
 
 
+def test_idempotency_key_over_200_characters_has_its_own_error(
+    ledger: sqlite3.Connection,
+) -> None:
+    def effect(_conn: sqlite3.Connection) -> dict[str, object]:
+        raise AssertionError("an over-long key must not run the write")
+
+    with pytest.raises(LedgerError, match="must be 1 to 200 characters"):
+        commit_once(
+            ledger,
+            tool="tag_transaction",
+            arguments={"idempotency_key": "k" * 201, "record": "txn_sample_001"},
+            effect=effect,
+        )
+    assert lookup(ledger, "k" * 201) is None
+    assert list_events(ledger) == []
+
+
 def test_retry_returns_the_first_result_and_records_a_replay(ledger: sqlite3.Connection) -> None:
     calls = {"n": 0}
 

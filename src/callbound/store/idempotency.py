@@ -31,10 +31,12 @@ class StoredCall:
 
 
 def require_idempotency_key(arguments: Mapping[str, Any]) -> str:
-    """Return the client key, or raise when it is missing or blank."""
+    """Return the client key, or raise when it is missing, blank, or too long."""
     key = arguments.get("idempotency_key")
-    if not isinstance(key, str) or key.strip() == "" or len(key) > _MAX_KEY_LENGTH:
+    if not isinstance(key, str) or key.strip() == "":
         raise LedgerError("idempotency_key is required")
+    if len(key) > _MAX_KEY_LENGTH:
+        raise LedgerError("idempotency_key must be 1 to 200 characters")
     return key
 
 
