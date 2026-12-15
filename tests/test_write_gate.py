@@ -174,3 +174,48 @@ async def test_approval_cannot_be_reused_for_a_different_call(tmp_path: Path) ->
     assert applied.is_error is False
     assert applied.structured_content["outcome"]["category"] == "groceries"
     assert _category(path) == "groceries"
+
+
+@pytest.mark.anyio
+async def test_unknown_audit_action_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "ledger.sqlite"
+    async with Client(_params(path)) as client:
+        listed = await client.list_tools()
+        audit = next(tool for tool in listed.tools if tool.name == "list_audit_log")
+        action_schema = audit.input_schema["properties"]["action"]
+        assert "propose" in str(action_schema)
+        assert "replay" in str(action_schema)
+        refused = await client.call_tool("list_audit_log", {"action": "aprove"})
+
+    assert refused.is_error is True
+    assert refused.structured_content != {"events": []}
+
+
+@pytest.mark.anyio
+async def test_destructive_hints_and_a_write_stays_pending_until_approve(tmp_path: Path) -> None:
+    """Hosts can prompt on destructive tools. Without that prompt, approve is callable.
+
+    The write itself stays pending until approve_proposal. That is the gate.
+    A client that shows no confirmation can still call approve_proposal; the
+    docs state that limit instead of claiming the agent is blocked.
+    """
+    path = tmp_path / "ledger.sqlite"
+    async with Client(_params(path)) as client:
+        listed = await client.list_tools()
+        by_name = {tool.name: tool for tool in listed.tools}
+        for name in (
+            "tag_transaction",
+            "add_category_rule",
+            "mark_transfer",
+            "approve_proposal",
+            "decline_proposal",
+        ):
+            annotations = by_name[name].annotations
+            assert annotations is not None
+            assert annotations.read_only_hint is False
+            assert annotations.destructive_hint is True
+        pending = await client.call_tool("tag_transaction", TAG)
+
+    assert pending.is_error is False
+    assert pending.structured_content["status"] == "pending"
+    assert _category(path) is None

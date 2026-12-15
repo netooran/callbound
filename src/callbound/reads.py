@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Ungated read tools."""
 
+from typing import Literal
+
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -11,6 +13,7 @@ from callbound.store.audit import list_events
 from callbound.store.db import get_connection
 
 _MAX_LIMIT = 200
+AuditAction = Literal["propose", "approve", "decline", "cancel", "apply", "replay"]
 
 
 class AuditEvent(BaseModel):
@@ -34,19 +37,26 @@ class AuditLog(BaseModel):
 
 
 async def list_audit_log(
-    action: str | None = None,
+    action: AuditAction | None = None,
     transaction_id: str | None = None,
     limit: int = 50,
 ) -> AuditLog:
-    """List audit events. Optionally filter by action or transaction id.
+    """List audit events. Optionally filter by one of the six actions or a transaction id.
 
     This read is ungated. It does not ask for approval and it does not
-    change the ledger.
+    change the ledger. An unknown action is refused rather than looking empty.
     """
     if limit < 1 or limit > _MAX_LIMIT:
         raise ToolError(f"limit must be from 1 to {_MAX_LIMIT}")
-    if action == "":
-        action = None
+    if action is not None and action not in (
+        "propose",
+        "approve",
+        "decline",
+        "cancel",
+        "apply",
+        "replay",
+    ):
+        raise ToolError("action must be propose, approve, decline, cancel, apply, or replay")
     if transaction_id == "":
         transaction_id = None
     rows = list_events(
