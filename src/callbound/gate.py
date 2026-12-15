@@ -324,21 +324,30 @@ def _finish(
     raise ToolError("unrecognized confirmation")
 
 
+def _subjects_from_diff(diff: Mapping[str, Any]) -> list[str]:
+    """Transaction ids already stored on the result, without reading the ledger."""
+    transaction_id = diff.get("transaction_id")
+    if isinstance(transaction_id, str):
+        return [transaction_id]
+    transaction_ids = diff.get("transaction_ids")
+    if isinstance(transaction_ids, list) and all(isinstance(item, str) for item in transaction_ids):
+        return list(transaction_ids)
+    return []
+
+
 def _return_stored(tool: str, arguments: Mapping[str, Any], stored: StoredResult) -> WriteResult:
     result = WriteResult.model_validate(stored.payload)
     if result.status != "applied":
         return result
-    conn = get_connection()
-    diff, subjects = _spec(tool).describe(conn, arguments)
     record_event(
-        conn,
+        get_connection(),
         action="replay",
         tool=tool,
         arguments=arguments,
         call_digest=call_digest(tool, arguments),
         idempotency_key=result.idempotency_key,
         pending_id=result.pending_id,
-        subjects=subjects,
+        subjects=_subjects_from_diff(result.diff),
     )
     return result
 

@@ -35,6 +35,22 @@ CREATE TABLE IF NOT EXISTS transaction_categories (
     FOREIGN KEY (transaction_id) REFERENCES transactions (id)
 );
 
+CREATE TABLE IF NOT EXISTS category_rules (
+    id TEXT PRIMARY KEY,
+    match_text TEXT NOT NULL,
+    category TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transfer_groups (
+    id TEXT PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS transfer_members (
+    transfer_group_id TEXT NOT NULL REFERENCES transfer_groups (id),
+    transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions (id),
+    PRIMARY KEY (transfer_group_id, transaction_id)
+);
+
 CREATE TABLE IF NOT EXISTS pending_proposals (
     pending_id TEXT PRIMARY KEY,
     idempotency_key TEXT NOT NULL UNIQUE,

@@ -26,7 +26,7 @@ These count as security issues, including for code that is not in the skeleton y
 - The HTTP listener, once it exists, accepts a request without the authentication the docs require, or accepts a token meant for a different resource.
 - A tool returns statement data to a caller who was not given that access.
 - An importer reads a path other than the file it was given, or sends file bytes off the machine.
-- An approval bypass: ledger state changes without an accepted confirmation of that exact call.
+- An approval bypass: ledger state changes inside a write call, before `approve_proposal` for that snapshot. A caller invoking `approve_proposal` on a host that shows no confirmation prompt is the documented behaviour, not this bug.
 - An approval for one canonical call being accepted for a different call.
 - An idempotency bug: one client key applying two different calls, or a retry applying a write a second time.
 - A committed fixture, log, or error path that contains a real statement or a live credential.

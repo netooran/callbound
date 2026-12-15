@@ -1,6 +1,6 @@
 # Data schema
 
-> **Draft for statement ingest.** The server creates a smaller ledger: fictional sample transactions, a category overlay, and `audit_events`. `ping` does not open it. The account, statement, settlement, and reconciliation tables below are still a proposal and are not created. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
+> **Draft for statement ingest.** The server creates a smaller ledger: fictional sample transactions, category and transfer overlays, category rules, idempotency keys, pending proposals, and `audit_events`. `ping` does not open it. The account, statement, settlement, and reconciliation tables below are still a proposal and are not created. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
 
 The store is the record. Agents query it. Importers fill it. The shape below is what v0.1 (sample ingest and reads) and v0.2 (real layouts) should aim at. Write-side concepts from v0.5 (categories, transfer groups, audit events) are named at the end so they have a place to land without rewriting source rows.
 
@@ -197,14 +197,27 @@ One row per client-supplied key, written in the same transaction as the write it
 | `result_json` | text | Canonical JSON of the first result. |
 | `created_at` | text | UTC timestamp from the same clock as `audit_events.occurred_at`. |
 
-## Later overlays
+### category_rules
 
-Not created yet. Listed so importers do not stuff them into `raw`.
+A rule added by `add_category_rule` (#10). `match_text` is a literal substring of `transactions.narration`, not a pattern. Applying the rule also sets `transaction_categories` on the rows that match at that moment.
 
-- A category rule, set by `add_category_rule` (#10). The category overlay table above is the place a category lands; the tool is not registered yet.
-- A transfer group, set by `mark_transfer` (#11).
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | text | Primary key. Derived from the idempotency key. |
+| `match_text` | text | Literal text. |
+| `category` | text | Category applied to matching rows. |
 
-Those updates must not change `raw`, `content_sha256`, or `source_locator`. A category written through the overlay does not change `narration` or `amount_minor`.
+### transfer_groups and transfer_members
+
+A link created by `mark_transfer` (#11). A transaction is in at most one group.
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `transfer_groups` | `id` | text | Primary key. Derived from the idempotency key. |
+| `transfer_members` | `transfer_group_id` | text | References `transfer_groups.id`. |
+| `transfer_members` | `transaction_id` | text | Unique. References `transactions.id`. |
+
+These overlays must not change `narration`, `amount_minor`, `raw`, `content_sha256`, or `source_locator`. The sample ledger has no `raw` or statement hash yet.
 
 ## Open questions
 

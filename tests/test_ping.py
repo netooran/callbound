@@ -13,16 +13,21 @@ from callbound.server import mcp
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+TOOL_NAMES = [
+    "ping",
+    "approve_proposal",
+    "decline_proposal",
+    "tag_transaction",
+    "add_category_rule",
+    "mark_transfer",
+]
+
 
 @pytest.mark.anyio
-async def test_ping_is_the_only_tool() -> None:
+async def test_registered_tools_include_ping() -> None:
     async with Client(mcp, raise_exceptions=True) as client:
         listed = await client.list_tools()
-        assert [tool.name for tool in listed.tools] == [
-            "ping",
-            "approve_proposal",
-            "decline_proposal",
-        ]
+        assert [tool.name for tool in listed.tools] == TOOL_NAMES
         tool = listed.tools[0]
         assert tool.title == "Ping"
         assert tool.annotations is not None
@@ -40,6 +45,12 @@ async def test_ping_is_the_only_tool() -> None:
             assert decision.annotations.destructive_hint is True
             assert decision.annotations.idempotent_hint is True
             assert decision.annotations.open_world_hint is False
+        for name in ("tag_transaction", "add_category_rule", "mark_transfer"):
+            write = next(tool for tool in listed.tools if tool.name == name)
+            assert write.annotations is not None
+            assert write.annotations.read_only_hint is False
+            assert write.annotations.idempotent_hint is True
+            assert write.annotations.open_world_hint is False
 
         result = await client.call_tool("ping", {})
 
@@ -63,11 +74,7 @@ async def test_ping_over_stdio() -> None:
         listed = await client.list_tools()
         result = await client.call_tool("ping", {})
 
-    assert [tool.name for tool in listed.tools] == [
-        "ping",
-        "approve_proposal",
-        "decline_proposal",
-    ]
+    assert [tool.name for tool in listed.tools] == TOOL_NAMES
     assert result.is_error is False
     assert result.structured_content == {
         "status": "ok",

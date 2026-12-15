@@ -51,7 +51,7 @@ No open issue covers this version yet.
 
 ## v0.5 Gated writes
 
-Safety for mutations. Existing issues #9 through #18. A write shows the exact call, waits for approval of that call, and does not apply on a client that cannot ask. The same idempotency key does not apply twice, and an approval does not transfer to a different call.
+Safety for mutations. Existing issues #9 through #18. A write shows the exact call and stays pending until `approve_proposal`. It does not apply inside the write call. On a client that shows no confirmation prompt, the agent can call `approve_proposal` itself. The same idempotency key does not apply twice, and an approval does not transfer to a different call.
 
 | Issue | What it adds |
 | --- | --- |

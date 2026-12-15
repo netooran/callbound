@@ -1,6 +1,6 @@
 # Contributing
 
-callbound is early. The server exposes `ping`, `approve_proposal`, and `decline_proposal`. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
+callbound is early. The server exposes `ping`, three gated writes, `approve_proposal`, and `decline_proposal`. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
 
 ## Setup
 
@@ -108,15 +108,16 @@ To ask for a bank or gateway without writing the parser, use the "Importer or ba
 
 ## Proposing a write
 
-Write tools are not registered yet. `approve_proposal` and `decline_proposal` decide a stored snapshot and do not invent a new write. Writes are a safety feature planned in v0.5 ([ROADMAP.md](ROADMAP.md), issues #9–#18), not the description of the product. A proposal should be a feature issue before the code, and it should spell out:
+`tag_transaction`, `add_category_rule`, and `mark_transfer` are the registered writes. `approve_proposal` and `decline_proposal` decide a stored snapshot and do not invent a new write. Writes are a safety feature ([ROADMAP.md](ROADMAP.md), issues #9–#18), not the description of the product. A proposal for another write should be a feature issue before the code, and it should spell out:
 
 - the exact call, including every argument
 - the preview shown before anything is stored
 - a client-supplied idempotency key
-- approval of that exact call (a form with an explicit confirm checkbox, and a pending proposal that is not auto-applied when the client cannot ask)
+- the write stays pending until `approve_proposal` for that exact snapshot (a form with an explicit confirm checkbox when the client can show one, and a pending proposal that is not applied inside the write call)
+- the honest limit: on a client that shows no confirmation prompt, the agent can call `approve_proposal` itself
 - tests for an approved apply, a declined call that does not apply, a retry of the same key that does not apply again, and the same key used for a different call (refused)
 
-Do not add a write that mutates state before that approval. Do not rewrite imported source rows or statement hashes when applying a category or a transfer mark.
+Do not add a write that mutates state before `approve_proposal` for that snapshot. Do not rewrite imported source rows or statement hashes when applying a category or a transfer mark.
 
 ## Pull request checklist
 
@@ -127,4 +128,4 @@ Do not add a write that mutates state before that approval. Do not rewrite impor
 - [ ] New Python files carry `SPDX-License-Identifier: AGPL-3.0-or-later`
 - [ ] Commits have a `Signed-off-by` trailer
 - [ ] You have signed [CLA.md](CLA.md), or your login is allowlisted
-- [ ] A new write tool, if the pull request adds one, cannot apply without approval of that exact call
+- [ ] A new write tool, if the pull request adds one, does not apply until `approve_proposal` for that exact snapshot, and is marked destructive

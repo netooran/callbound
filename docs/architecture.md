@@ -10,12 +10,13 @@ src/callbound/
   __main__.py     python -m callbound
   clock.py        UTC timestamps; tests pin CALLBOUND_NOW
   gate.py         confirm checkbox, or a pending proposal when the client cannot ask
-  server.py       MCP server, stdio only: ping, approve_proposal, decline_proposal
-  store/          SQLite sample ledger, category overlay, audit log, idempotency keys
-tests/            ping, audit log, exact-call binding, idempotency, and the write gate
+  writes.py       tag_transaction, add_category_rule, mark_transfer
+  server.py       stdio MCP server: ping, the three writes, approve, decline
+  store/          SQLite sample ledger, overlays, audit log, idempotency keys
+tests/            ping, the gate, and the three write tools
 ```
 
-`server.py` builds an `MCPServer`, registers `ping`, `approve_proposal`, and `decline_proposal`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`, and does not open the ledger. `approve_proposal` applies one stored snapshot. `decline_proposal` drops it.
+`server.py` builds an `MCPServer` and calls `mcp.run(transport="stdio")`. It registers `ping`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, and `decline_proposal`. `ping` returns `status`, `name`, and `version`, and does not open the ledger. The three writes stage a change and leave it pending until `approve_proposal`. On a client with no confirmation prompt, the caller can approve its own write. `decline_proposal` drops a snapshot.
 
 The dependency is `mcp` 2.3.0 (MIT). SQLite comes from the standard library. There is no HTTP server and no model client in the project dependencies.
 
