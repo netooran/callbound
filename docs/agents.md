@@ -51,7 +51,7 @@ When the MCP spec moves past 2026-07-28, v0.3 follows the revision that is curre
 
 Today, `ping` only. After reads exist, an ungated read returns ledger rows to the client, and the client can forward them to its provider. [Privacy](privacy-and-security-model.md).
 
-`tag_transaction`, `add_category_rule`, and `mark_transfer` return a preview and leave the change pending. They do not change the store in that call. A client that can show a form gets a confirm checkbox. A client that cannot gets a pending proposal and no mutation until `approve_proposal`. `approve_proposal` and `decline_proposal` are destructive, so a host app can prompt before they run. On a client that shows no confirmation prompt, the agent can call `approve_proposal` itself. Issues #9–#18.
+`tag_transaction`, `add_category_rule`, and `mark_transfer` return a preview and leave the change pending. They do not change the store in that call. A client that can show a form gets a confirm checkbox. A client that cannot gets a pending proposal and no mutation until `approve_proposal`. `approve_proposal` and `decline_proposal` are destructive, so a host app can prompt before they run. On a client that shows no confirmation prompt, the agent can call `approve_proposal` itself. `list_audit_log` reads the audit log without approval. Issues #9–#18.
 
 ## Bring your own key
 

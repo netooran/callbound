@@ -20,6 +20,7 @@ TOOL_NAMES = [
     "tag_transaction",
     "add_category_rule",
     "mark_transfer",
+    "list_audit_log",
 ]
 
 
@@ -52,6 +53,11 @@ async def test_registered_tools_include_ping() -> None:
             assert write.annotations.destructive_hint is True
             assert write.annotations.idempotent_hint is True
             assert write.annotations.open_world_hint is False
+        audit = next(tool for tool in listed.tools if tool.name == "list_audit_log")
+        assert audit.annotations is not None
+        assert audit.annotations.read_only_hint is True
+        assert audit.annotations.destructive_hint is False
+        assert audit.annotations.idempotent_hint is True
 
         result = await client.call_tool("ping", {})
 

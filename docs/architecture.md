@@ -11,12 +11,13 @@ src/callbound/
   clock.py        UTC timestamps; tests pin CALLBOUND_NOW
   gate.py         confirm checkbox, or a pending proposal when the client cannot ask
   writes.py       tag_transaction, add_category_rule, mark_transfer
-  server.py       stdio MCP server: ping, the three writes, approve, decline
+  reads.py        ungated list_audit_log
+  server.py       stdio MCP server: ping, the three writes, approve, decline, audit log
   store/          SQLite sample ledger, overlays, audit log, idempotency keys
-tests/            ping, the gate, and the three write tools
+tests/            ping, the gate, the three write tools, and the five gate cases
 ```
 
-`server.py` builds an `MCPServer` and calls `mcp.run(transport="stdio")`. It registers `ping`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, and `decline_proposal`. `ping` returns `status`, `name`, and `version`, and does not open the ledger. The three writes stage a change and leave it pending until `approve_proposal`. On a client with no confirmation prompt, the caller can approve its own write. `decline_proposal` drops a snapshot.
+`server.py` builds an `MCPServer` and calls `mcp.run(transport="stdio")`. It registers `ping`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, `decline_proposal`, and `list_audit_log`. `ping` and `list_audit_log` are ungated. The three writes stage a change and leave it pending until `approve_proposal`. On a client with no confirmation prompt, the caller can approve its own write. `decline_proposal` drops a snapshot.
 
 The dependency is `mcp` 2.3.0 (MIT). SQLite comes from the standard library. There is no HTTP server and no model client in the project dependencies.
 

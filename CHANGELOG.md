@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Required idempotency keys. The same key and the same arguments return the first result and record a replay. The same key with different arguments is refused (issue #15).
 - A confirm checkbox when the client supports form elicitation, and a pending proposal otherwise. `approve_proposal` applies that stored snapshot. `decline_proposal` drops it. Decline and cancel do not change the ledger (issues #12 and #13).
 - `tag_transaction`, `add_category_rule`, and `mark_transfer`. Each quotes the exact call, stays pending until `approve_proposal`, and does not apply a repeated idempotency key. On a client with no confirmation prompt, the agent can call `approve_proposal` itself (issues #9, #10, and #11).
+- Ungated `list_audit_log`, and stdio tests for an ungated read, a write that stays pending until `approve_proposal`, an applied write, a retry, and an approval that cannot be reused. Write and approve tools are destructive (issues #17 and #18).
 - Docs for the purpose, architecture, a draft schema, privacy, self-hosting, agent connection, the planned bring-your-own-key module, and importer rules.
 - `CLA.md`, a CLA Assistant Lite workflow pinned to a commit SHA, `TRADEMARKS.md`, and `MAINTAINERS.md`.
 - An issue form for an importer or bank request.

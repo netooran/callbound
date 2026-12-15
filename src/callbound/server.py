@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """stdio MCP entry point.
 
-ping is ungated. The write tools stage a change until approve_proposal.
-On a client with no confirmation prompt, the caller can approve its own write.
+ping and list_audit_log are ungated. The write tools stage a change until
+approve_proposal. On a client with no confirmation prompt, the caller can
+approve its own write.
 """
 
 from mcp.server import MCPServer
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from callbound import __version__
 from callbound.gate import register_decision_tools
+from callbound.reads import register_read_tools
 from callbound.writes import register_write_tools
 
 INSTRUCTIONS = (
@@ -24,7 +26,8 @@ INSTRUCTIONS = (
     "approve_proposal applies that stored snapshot only. "
     "These tools are destructive so a host can prompt. "
     "With no prompt, the agent can call approve_proposal itself. "
-    "decline_proposal drops it and leaves the ledger unchanged."
+    "decline_proposal drops it and leaves the ledger unchanged. "
+    "list_audit_log is an ungated read."
 )
 
 mcp = MCPServer(
@@ -63,6 +66,7 @@ def ping() -> PingResult:
 
 register_decision_tools(mcp)
 register_write_tools(mcp)
+register_read_tools(mcp)
 
 
 def main() -> None:
