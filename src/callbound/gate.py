@@ -86,6 +86,7 @@ class WriteSpec:
 
 
 _SPECS: dict[str, WriteSpec] = {}
+_LEDGER_CHANGED = "the ledger changed since this proposal; use a new idempotency_key"
 
 
 def register_spec(spec: WriteSpec) -> None:
@@ -268,7 +269,7 @@ def _remember_preview(
             )
         return
     if row["diff_json"] != stored:
-        raise LedgerError("the ledger changed since this proposal; confirm the call again")
+        raise LedgerError(_LEDGER_CHANGED)
 
 
 def _propose_once(
@@ -422,7 +423,7 @@ def _apply(
         if pending is None:
             raise ToolError("unknown pending proposal")
         if canonical_json(diff) != canonical_json(pending.diff):
-            raise ToolError("the ledger changed since this proposal; confirm the call again")
+            raise ToolError(_LEDGER_CHANGED)
     else:
         _remember_preview(conn, key, digest, diff)
     preview = preview_message(tool, arguments, diff)

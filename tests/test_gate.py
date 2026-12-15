@@ -295,9 +295,22 @@ async def test_approve_refuses_a_snapshot_that_no_longer_matches(probe: sqlite3.
         refused = await client.call_tool("approve_proposal", {"pending_id": pending_id})
 
     assert refused.is_error is True
-    assert "ledger changed" in refused.content[0].text
+    assert "use a new idempotency_key" in refused.content[0].text
+    assert "confirm the call again" not in refused.content[0].text
     assert get_category(probe, TXN) == "rent"
     assert [event["action"] for event in list_events(probe)] == ["propose"]
+
+    async with Client(mcp) as client:
+        again = await client.call_tool("approve_proposal", {"pending_id": pending_id})
+    assert again.is_error is True
+    assert "use a new idempotency_key" in again.content[0].text
+
+    async with Client(_server()) as writer:
+        fresh = await writer.call_tool(PROBE, _arguments("groceries", "key-drift-new"))
+    assert fresh.is_error is False
+    assert fresh.structured_content["status"] == "pending"
+    assert fresh.structured_content["diff"]["category"]["before"] == "rent"
+    assert get_category(probe, TXN) == "rent"
 
 
 @pytest.mark.anyio
@@ -371,5 +384,16 @@ async def test_checkbox_retry_refuses_a_changed_preview(probe: sqlite3.Connectio
         )
 
     assert refused.is_error is True
-    assert "ledger changed" in refused.content[0].text
+    assert "use a new idempotency_key" in refused.content[0].text
+    assert "confirm the call again" not in refused.content[0].text
+    assert get_category(probe, TXN) == "rent"
+
+    async with Client(_server(), elicitation_callback=_advertise) as client:
+        again = await _round(client, arguments)
+    assert again.is_error is True
+    assert "use a new idempotency_key" in again.content[0].text
+
+    async with Client(_server(), elicitation_callback=_advertise) as client:
+        fresh = await _round(client, _arguments("groceries", "key-form-drift-new"))
+    assert fresh.input_requests
     assert get_category(probe, TXN) == "rent"
