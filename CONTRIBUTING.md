@@ -1,6 +1,6 @@
 # Contributing
 
-callbound is early. The server exposes `ping`, three gated writes, `approve_proposal`, and `decline_proposal`. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
+callbound is early. The server exposes `ping`, `list_audit_log`, three gated writes, `approve_proposal`, and `decline_proposal`. Pull requests that add an importer, a read tool, or a doc correction are welcome. Pull requests that add a write without the approval rules below are not.
 
 ## Setup
 

@@ -5,7 +5,7 @@ callbound stores financial records so an agent can query them. This page says wh
 ## Roles
 
 - **You**, running the process, hold the files and the database on a machine you choose.
-- **callbound** is that process. In the skeleton it answers `ping` and stores nothing.
+- **callbound** is that process. It answers `ping` and `list_audit_log` without changing the ledger. A ledger call stores sample rows, and `approve_proposal` can store a category, a rule, or a transfer mark.
 - **An MCP client** is the agent host: Claude Desktop over stdio, a hosted assistant, or the planned built-in agent.
 - **The model provider** is whoever that client sends the conversation to. That is Anthropic, OpenAI, xAI, or another endpoint you selected. callbound does not choose them for you, except in the planned bring-your-own-key module, where the endpoint is the one you configured.
 
@@ -37,7 +37,7 @@ Statements are sensitive even when the schema stores only some columns. The draf
 
 Fixtures in git are synthetic. A redacted real statement is still a real statement and does not belong in the repository, in an issue, or in a pull request. [Importers](importers.md).
 
-There is no encryption-at-rest implementation. This document does not promise one. The protection today is that the data is not stored. The protection later is the file permissions of the account that runs the process, unless a future version documents a real encryption design.
+There is no encryption-at-rest implementation. This document does not promise one. The sample ledger is stored in the local data directory. The protection is the file permissions of the account that runs the process, unless a future version documents a real encryption design.
 
 ## Planned network controls
 
@@ -61,7 +61,7 @@ The gate does not stop a read from reaching the model provider. A write call by 
 ## Out of scope for a vulnerability report
 
 - The provider received rows you asked an agent to read. That is the hop above.
-- stdio has no login, on a machine you already control, while the only tool is `ping`.
+- stdio has no login, on a machine you already control. A person who can start the process can call its tools. On a client with no confirmation prompt, that caller can approve a write. That is the local transport boundary.
 - Denial of service against a process you started yourself.
 
 ## In scope, including for code that is not written yet

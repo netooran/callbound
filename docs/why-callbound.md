@@ -10,7 +10,7 @@ The quick way to answer those questions is to upload the files into one vendor's
 
 callbound is that bridge, still being built: an agent (Claude, Grok, ChatGPT, or another) queries a store you run, instead of the chat becoming the filing cabinet. You upload the statements. The project stores them in a schema. The store is yours to run.
 
-That bridge is the goal. The code today is a skeleton: an MCP server over stdio whose only tool is `ping`. [The README](../README.md) says what runs. [ROADMAP.md](../ROADMAP.md) says what is left.
+That bridge is the goal. The code today is a pre-alpha MCP server over stdio. [The README](../README.md) lists the tools that run. [ROADMAP.md](../ROADMAP.md) says what is left.
 
 ## What "a place you own" means
 
@@ -59,4 +59,4 @@ callbound is a headless, schema-first store and a bridge, rather than a budgetin
 
 ## What it does not add today
 
-`ping` over stdio. No ledger, no importer, no HTTP listener, no OAuth, no agent module, no demo. Treat any other description as a plan.
+No statement importer, no HTTP listener, no OAuth, no agent module, and no reconciliation demo. The README lists the tools that do run, including the sample ledger and the gated writes. Treat any other description as a plan.

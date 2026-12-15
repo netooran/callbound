@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-callbound has no stable release. The tree version is a pre-alpha skeleton. The only tool is `ping`.
+callbound has no stable release. The tree version is pre-alpha. The stdio server exposes `ping`, `list_audit_log`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, and `decline_proposal`.
 
 | Version | Supported |
 | --- | --- |
@@ -31,7 +31,7 @@ These count as security issues, including for code that is not in the skeleton y
 - An idempotency bug: one client key applying two different calls, or a retry applying a write a second time.
 - A committed fixture, log, or error path that contains a real statement or a live credential.
 
-The current server has no ledger and no write tools. `ping` does not change state and does not return financial data.
+The current server keeps a local sample ledger. `ping` and `list_audit_log` do not change it. A write stays pending until `approve_proposal`. `ping` does not return financial data.
 
 ## Out of scope
 

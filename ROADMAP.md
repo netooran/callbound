@@ -2,7 +2,7 @@
 
 This file is the roadmap. GitHub milestones should follow it. The README links here and does not keep its own list.
 
-callbound is a pre-alpha skeleton. The only tool today is `ping` over stdio. Versions below are the order of work, not dates, and not a promise that the current tree already does any of it.
+callbound is pre-alpha. The stdio server today exposes `ping`, `list_audit_log`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, and `decline_proposal`. Versions below are the order of work, not dates, and not a promise that the current tree already does the later items.
 
 Indian bank, card, and payment-gateway files are how the store gets built. Matching a settlement payout to the bank credit by UTR is the flagship demo, in v0.6. Approval-gated writes are a safety control on later mutations, tracked in v0.5, not the description of the product.
 
@@ -77,7 +77,7 @@ The showcase is a settlement payout matched to a bank credit by UTR, on syntheti
 | #19 | Scripted demo with no API key | Retarget the script to the reconciliation demo. Keep a write-gate scene if writes exist, as a safety check. |
 | #20 | A short recording using fictional data | Record the reconciliation demo. |
 | #21 | README that lists the tools that actually shipped | This docs pass rewrote the skeleton README. #21 stays open until the README lists real read and write tools. |
-| #22 | Evals that an agent waited for approval and did not double a retry | Keep. Add tasks for "the UTR match is right" only after the match exists. |
+| #22 | Evals that a write stayed pending until `approve_proposal`, that those tools are destructive so the host can prompt, and that a retry did not apply twice | Keep. A host that shows no confirmation prompt lets the agent call `approve_proposal` itself; the eval must not treat that as a person having approved. Add tasks for "the UTR match is right" only after the match exists. |
 | #23 | Try a real Claude app and write down what happened | Keep. Include a hosted connector only after v0.3 exists. Do not use a real statement. |
 
 The issue bodies were written when the demo was the write gate. The maintainer should edit #19–#23 so a new reader sees reconciliation as the demo and the write gate as a safety property.

@@ -65,7 +65,7 @@ The arrows into "Model provider" are the honesty constraint. A tool result that 
 
 ## Transports
 
-**stdio, today.** A local client starts the process and speaks JSON-RPC on stdin and stdout. The MCP authorization spec says an stdio implementation should not use the OAuth flow, and should take credentials from the environment. The skeleton has no credentials, because it has no data. Anyone who can start the process can call `ping`. That is the transport boundary.
+**stdio, today.** A local client starts the process and speaks JSON-RPC on stdin and stdout. The MCP authorization spec says an stdio implementation should not use the OAuth flow, and should take credentials from the environment. The server has no credentials. Anyone who can start the process can call its tools, including `approve_proposal`. On a client with no confirmation prompt, that caller can approve a write. That is the transport boundary.
 
 **Streamable HTTP, planned for v0.3.** One POST endpoint, as in MCP revision 2026-07-28 of [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). That revision removed the GET stream and protocol-level sessions. The spec also says a local listener should bind to `127.0.0.1`, and that the server must reject a bad `Origin` header. callbound should follow the revision that is current when the transport is implemented, and should not implement the older HTTP+SSE transport as the one it documents.
 
