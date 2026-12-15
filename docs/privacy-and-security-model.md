@@ -11,7 +11,7 @@ callbound stores financial records so an agent can query them. This page says wh
 
 ## What is true today
 
-The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`, and it does not open the ledger. A SQLite file is created only when `CALLBOUND_LEDGER` is set and a ledger function runs. When that variable is unset, a ledger call uses an in-memory database for the process. There is still no statement parser.
+The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`, and it does not open the ledger. The first ledger call creates `$CALLBOUND_DATA_DIR/callbound.sqlite` (`CALLBOUND_DATA_DIR` defaults to `.callbound`). Set `CALLBOUND_LEDGER` to choose another file, or `CALLBOUND_LEDGER=:memory:` to keep the ledger only for that connection. There is still no statement parser.
 
 stdio has no authentication. A person who can start the process can call `ping`. The MCP authorization spec tells stdio servers not to use the OAuth flow. That is acceptable here because the tool exposes no financial data. It will not be acceptable as the only control once the process holds statements and listens on a network port.
 
@@ -54,9 +54,9 @@ A home machine is not reachable by hosted assistants until you put a tunnel or r
 
 Reads are planned to be ungated: search, filter, and totals should work as soon as the server is connected (issues #6–#8).
 
-Writes that tag a category, add a rule, or mark a transfer are planned to wait for approval of that exact call (issues #9–#18). That gate is a safety control so a confused or hostile agent cannot change the ledger by calling the tool. It is not the identity of the product. Decline and cancel leave the data unchanged. An approval for one set of arguments does not apply to a different call. A repeated idempotency key does not apply a second time.
+Writes that tag a category, add a rule, or mark a transfer do not apply inside the write call (issues #9–#18). They stay pending until `approve_proposal` is called for that snapshot. That tool is not registered in this layer. When it is, it is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, no form and no tool-approval prompt, the caller can invoke `approve_proposal` and change the ledger. The gate does not stop a confused or hostile agent. Decline and cancel leave the data unchanged. An approval for one set of arguments does not apply to a different call. A repeated idempotency key does not apply a second time.
 
-The gate does not stop a read from reaching the model provider. It stops an unapproved mutation.
+The gate does not stop a read from reaching the model provider. A write call by itself does not mutate the ledger. `approve_proposal` does.
 
 ## Out of scope for a vulnerability report
 

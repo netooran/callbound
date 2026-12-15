@@ -72,7 +72,7 @@ Hosted Claude, ChatGPT, and Grok reach a remote server over public HTTPS. A proc
 
 ## Writes
 
-Read tools, once they exist, are ungated. Write tools, in v0.5, apply only after the user approves that exact call, with an idempotency key and an audit row. Issues #9–#18. The gate sits in front of the store mutation. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change and its `apply` audit row commit in one SQLite transaction. It is a safety control so an agent cannot recategorise or mark a transfer by surprise. It is not a second product.
+Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). It stays pending until `approve_proposal` for that exact snapshot. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change and its `apply` audit row commit in one SQLite transaction. It is not a second product.
 
 Imported source rows and the statement content hash stay as imported. A category or a transfer mark is an overlay.
 

@@ -13,7 +13,7 @@ uv sync
 uv run callbound
 ```
 
-That process speaks MCP on stdin and stdout and answers `ping`. It binds no port and stores no statements. `ping` does not create a database file. A ledger file is created only when `CALLBOUND_LEDGER` points at a path and a ledger function runs. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
+That process speaks MCP on stdin and stdout and answers `ping`. It binds no port and stores no statements. `ping` does not create a database file. The first ledger call creates `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. `CALLBOUND_LEDGER` picks a different file. `CALLBOUND_LEDGER=:memory:` keeps the ledger in memory for that connection only. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
 
 ```bash
 uv run pytest
@@ -25,7 +25,7 @@ A container image, a compose file, and a systemd unit are not in the repository.
 
 v0.1 adds a local SQLite file seeded from fictional samples. v0.2 adds importers for files you supply. v0.4 is the packaging pass: a data directory you choose, a way to back it up, and a way to upgrade the process without losing that directory.
 
-Proposed layout, not created yet:
+The ledger file is created on the first ledger call. Statement bytes are not stored yet.
 
 ```text
 ${CALLBOUND_DATA_DIR:-./.callbound}/
@@ -33,9 +33,9 @@ ${CALLBOUND_DATA_DIR:-./.callbound}/
   files/                 original statement bytes, if retention is confirmed
 ```
 
-`.gitignore` already ignores `*.db`, `*.sqlite`, and `*.sqlite3`. The data directory should stay out of git. Do not point it at a synced folder unless you mean for those statements to be copied to that sync provider.
+`.gitignore` ignores `.callbound/`, `*.db`, `*.sqlite`, and `*.sqlite3`. The data directory should stay out of git. Do not point it at a synced folder unless you mean for those statements to be copied to that sync provider.
 
-Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database plus the `files/` tree. If you set `CALLBOUND_LEDGER`, that file is the ledger to copy. The default `uv run callbound` process does not create it.
+Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database. `ping` does not create the file. A ledger call does.
 
 Upgrades are `git pull` and `uv sync` until a release process exists. There are no git tags and no GitHub releases. The version string `0.1.0.dev0` is the tree version, not a release.
 

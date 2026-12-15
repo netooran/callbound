@@ -2,28 +2,44 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Process-wide SQLite connection.
 
-CALLBOUND_LEDGER is a filesystem path. When it is unset, the ledger stays
-in memory for this process and no file is created.
+The default ledger is a file under the data directory, so an approval
+survives a restart. `CALLBOUND_LEDGER=:memory:` is the explicit opt-in
+that keeps nothing on disk.
 """
 
 import os
 import sqlite3
+from pathlib import Path
 
 from callbound.store.schema import migrate
 
-_ENV = "CALLBOUND_LEDGER"
+_LEDGER_ENV = "CALLBOUND_LEDGER"
+_DATA_DIR_ENV = "CALLBOUND_DATA_DIR"
+_MEMORY = ":memory:"
 _connection: sqlite3.Connection | None = None
 _opened_path: str | None = None
 
 
 def ledger_path() -> str:
-    """Path the next connection will open. `:memory:` when unset."""
-    raw = os.environ.get(_ENV, "").strip()
-    return raw or ":memory:"
+    """Path the next connection will open.
+
+    `CALLBOUND_LEDGER` overrides the path. `:memory:` is the only in-memory
+    opt-in. When the variable is unset, the file is
+    `$CALLBOUND_DATA_DIR/callbound.sqlite`, or `.callbound/callbound.sqlite`.
+    """
+    raw = os.environ.get(_LEDGER_ENV, "").strip()
+    if raw == _MEMORY:
+        return _MEMORY
+    if raw:
+        return raw
+    data_dir = os.environ.get(_DATA_DIR_ENV, "").strip() or ".callbound"
+    return str(Path(data_dir) / "callbound.sqlite")
 
 
 def connect(path: str) -> sqlite3.Connection:
     """Open a ledger, turn on foreign keys, and migrate."""
+    if path != _MEMORY:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
