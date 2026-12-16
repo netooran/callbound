@@ -12,6 +12,7 @@ dist/
 build/
 
 # Local configuration and generated data
+.callbound/
 .env
 .env.*
 *.db

@@ -10,7 +10,7 @@ The quick way to answer those questions is to upload the files into one vendor's
 
 callbound is that bridge, still being built: an agent (Claude, Grok, ChatGPT, or another) queries a store you run, instead of the chat becoming the filing cabinet. You upload the statements. The project stores them in a schema. The store is yours to run.
 
-That bridge is the goal. The code today is a skeleton: an MCP server over stdio whose only tool is `ping`. [The README](../README.md) says what runs. [ROADMAP.md](../ROADMAP.md) says what is left.
+That bridge is the goal. The code today is a pre-alpha MCP server over stdio. [The README](../README.md) lists the tools that run. [ROADMAP.md](../ROADMAP.md) says what is left.
 
 ## What "a place you own" means
 
@@ -55,8 +55,8 @@ callbound is a headless, schema-first store and a bridge, rather than a budgetin
 - A query surface any MCP agent can use, with the store held by the person who runs the process.
 - Importers aimed first at the Indian files and the settlement match above.
 - A bring-your-own-key agent inside this repository, talking to that same store.
-- Writes that change a category, a rule, or a transfer mark only after you approve that exact call. That is a safety control for mutations ([roadmap v0.5](../ROADMAP.md)). It is not the product's identity. Reads are planned to be ungated.
+- Writes that stage a category, a rule, or a transfer mark. They stay pending until `approve_proposal`. On a client that shows no confirmation prompt, the agent can call that tool itself. That is not a guarantee a person saw the call ([roadmap v0.5](../ROADMAP.md)). It is not the product's identity. Reads are planned to be ungated.
 
 ## What it does not add today
 
-`ping` over stdio. No ledger, no importer, no HTTP listener, no OAuth, no agent module, no demo. Treat any other description as a plan.
+No statement importer, no HTTP listener, no OAuth, no agent module, and no reconciliation demo. The README lists the tools that do run, including the sample ledger and the gated writes. Treat any other description as a plan.

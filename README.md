@@ -6,7 +6,7 @@
 
 **Your financial data, stored once in a place you own, queryable by any AI agent.**
 
-**Status: pre-alpha skeleton.** The process speaks MCP over stdio and the only tool is `ping`. The rest of this page is the product being built.
+**Status: pre-alpha.** The process speaks MCP over stdio. `ping` is the health check. Three write tools stage a ledger change and leave it pending until `approve_proposal`. On a client that shows no confirmation prompt, the agent can call `approve_proposal` itself.
 
 callbound is a bridge between an AI agent (Claude, Grok, ChatGPT, and others) and the financial records you already have. The intended use is: you upload bank statements, card statements, and payment-gateway settlement statements; callbound stores them in one schema; an agent queries that store instead of becoming the place where the records live.
 
@@ -18,15 +18,23 @@ When an agent reads a query result, that result goes to the model provider you c
 
 ## What works today
 
-This repository is a pre-alpha skeleton. The process starts, speaks MCP over stdio, and exposes one tool.
+This repository is pre-alpha. The process starts, speaks MCP over stdio, and exposes `ping`, three gated writes, the tools that approve or decline a pending snapshot, and `list_audit_log`.
 
 | Tool | What it does |
 | --- | --- |
 | `ping` | Returns `status`, `name`, and `version`. It does not read or write financial data. |
+| `tag_transaction` | Stages a category on one sample transaction. It stays pending until `approve_proposal`. |
+| `add_category_rule` | Stages a match-and-category rule. It stays pending until `approve_proposal`. |
+| `mark_transfer` | Stages a link between sample transactions. It stays pending until `approve_proposal`. |
+| `approve_proposal` | Applies one stored pending snapshot, and only that snapshot. A host may prompt because the tool is destructive. With no prompt, the agent can call it. |
+| `decline_proposal` | Drops one pending snapshot. The ledger overlay is unchanged. The tool is still destructive so a host can prompt. |
+| `list_audit_log` | Lists audit events. Ungated. It does not change the ledger. |
 
 `uv run pytest` checks that the process starts and that `ping` returns the package version (`0.1.0.dev0`).
 
-These are not in the tree yet: statement ingest, a database, importers, query tools, a remote HTTP listener, OAuth, the built-in agent, write tools, and the reconciliation demo. [ROADMAP.md](ROADMAP.md) is the list of what comes next. This README does not keep a second copy.
+A local SQLite ledger holds fictional sample rows, category and transfer overlays, category rules, and an audit log. `ping` does not open it. The first ledger call writes `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. Set `CALLBOUND_LEDGER` to another path, or to `:memory:` to discard the ledger when the connection closes.
+
+These are not in the tree yet: statement ingest, importers, search, filter, totals, a remote HTTP listener, OAuth, the built-in agent, and the reconciliation demo. [ROADMAP.md](ROADMAP.md) is the list of what comes next. This README does not keep a second copy.
 
 ## Who it is for
 

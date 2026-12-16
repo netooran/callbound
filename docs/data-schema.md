@@ -1,6 +1,6 @@
 # Data schema
 
-> **Draft.** This is a proposal for review. The server does not create these tables. `ping` is the only tool. Names can change before an importer is merged. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
+> **Draft for statement ingest.** The server creates a smaller ledger: fictional sample transactions, category and transfer overlays, category rules, idempotency keys, pending proposals, and `audit_events`. `ping` does not open it. The account, statement, settlement, and reconciliation tables below are still a proposal and are not created. If this document and the code ever disagree, the code is what runs, and this document needs a correction.
 
 The store is the record. Agents query it. Importers fill it. The shape below is what v0.1 (sample ingest and reads) and v0.2 (real layouts) should aim at. Write-side concepts from v0.5 (categories, transfer groups, audit events) are named at the end so they have a place to land without rewriting source rows.
 
@@ -129,15 +129,95 @@ Provenance for the import itself, beside the hash on the statement.
 | `rows_read`, `rows_written`, `error_count` | integer | |
 | `messages` | json | Warnings and errors. No copy of the file body. |
 
-## Later overlays
+## Ledger the server creates
 
-Not in v0.1. Listed so importers do not stuff them into `raw`.
+Opened when a ledger function runs. The file is `$CALLBOUND_DATA_DIR/callbound.sqlite`, and `CALLBOUND_DATA_DIR` defaults to `.callbound`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. `CALLBOUND_LEDGER` overrides that path. `CALLBOUND_LEDGER=:memory:` is the explicit opt-in that stores nothing on disk; those rows disappear when the connection closes. Sample rows are seeded when the transactions table is empty. They are fictional. They are not an import of a statement file.
 
-- A category on a transaction, set by `tag_transaction` (#9) or by a rule (#10).
-- A transfer group, set by `mark_transfer` (#11).
-- An audit table for proposals, decisions, applies, and replays (#16).
+### transactions
 
-Those updates must not change `raw`, `content_sha256`, or `source_locator`.
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | text | Primary key. Sample ids are `txn_sample_001`, `txn_sample_002`, and `txn_sample_003`. |
+| `booked_on` | text | ISO-8601 date. |
+| `amount_minor` | integer | Signed minor units. |
+| `currency` | text | ISO 4217. The samples use `INR`. |
+| `narration` | text | Description. A category update does not change this column. |
+
+### transaction_categories
+
+Overlay for a category. It does not change the transaction row.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `transaction_id` | text | Primary key. References `transactions.id`. |
+| `category` | text | The category set on that transaction. |
+
+### audit_events
+
+One row for each propose, approve, decline, cancel, apply, and replay (#16). An applied write and its `apply` row commit in the same transaction. `occurred_at` is UTC `YYYY-MM-DDTHH:MM:SSZ` from `CALLBOUND_NOW` when that variable is set, otherwise from the process clock in UTC.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Primary key. |
+| `occurred_at` | text | UTC timestamp. |
+| `action` | text | `propose`, `approve`, `decline`, `cancel`, `apply`, or `replay`. |
+| `tool` | text | Tool name the call used. |
+| `arguments_json` | text | Canonical JSON of the arguments. Object keys are sorted. |
+| `call_digest` | text | SHA-256 of the tool name and `arguments_json`. An approval matches this digest only. |
+| `idempotency_key` | text, nullable | Client-supplied key, when the call has one. |
+| `pending_id` | text, nullable | Set when the row belongs to a pending proposal. |
+| `subjects_json` | text | JSON array of transaction ids the row is about. |
+
+### pending_proposals
+
+A snapshot returned when the client cannot show a confirm checkbox (#13). `approve_proposal` applies that snapshot only, and only while the current diff still matches `diff_json`. `decline_proposal` sets `status` to `declined` and does not change the overlay.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `pending_id` | text | Primary key. Derived from the idempotency key. |
+| `idempotency_key` | text | Unique. A second call with the same key returns this row. |
+| `tool` | text | Tool name. |
+| `arguments_json` | text | Canonical arguments. Approve uses these, not a new payload. |
+| `call_digest` | text | Digest of `tool` and `arguments_json`. |
+| `diff_json` | text | The diff shown to the caller. |
+| `preview` | text | Tool, arguments, and diff, in full. |
+| `subjects_json` | text | JSON array of transaction ids. |
+| `status` | text | `pending`, `approved`, or `declined`. |
+| `result_json` | text | The pending result returned to the client. |
+| `created_at` | text | UTC timestamp. |
+
+### idempotency_keys
+
+One row per client-supplied key, written in the same transaction as the write it names (#15). A retry with the same key and the same canonical arguments returns `result_json` and adds an audit row with action `replay`. The same key with different arguments is refused and stores nothing new.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `idempotency_key` | text | Primary key. Required on a write. Blank keys are refused. A key longer than 200 characters is refused with its own error. |
+| `call_digest` | text | Digest of the tool and arguments that first completed for this key. |
+| `result_json` | text | Canonical JSON of the first result. |
+| `created_at` | text | UTC timestamp from the same clock as `audit_events.occurred_at`. |
+
+### category_rules
+
+A rule added by `add_category_rule` (#10). `match_text` is a literal substring of `transactions.narration`, not a pattern. Applying the rule also sets `transaction_categories` on the rows that match at that moment. The preview lists each match with the category already on that row, so a later change to that category makes the pending snapshot refuse.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | text | Primary key. Derived from the idempotency key. |
+| `match_text` | text | Literal text. |
+| `category` | text | Category applied to matching rows. |
+
+### transfer_groups and transfer_members
+
+A link created by `mark_transfer` (#11). A transaction is in at most one group. The set must use one currency and the signed amounts must net to zero, so two debits are refused. The preview quotes each row's booked date, amount, and currency.
+
+| Table | Column | Type | Notes |
+| --- | --- | --- | --- |
+| `transfer_groups` | `id` | text | Primary key. Derived from the idempotency key. |
+| `transfer_members` | `transfer_group_id` | text | References `transfer_groups.id`. |
+| `transfer_members` | `transaction_id` | text | Unique. References `transactions.id`. |
+
+These overlays must not change `narration`, `amount_minor`, `raw`, `content_sha256`, or `source_locator`. The sample ledger has no `raw` or statement hash yet.
 
 ## Open questions
 

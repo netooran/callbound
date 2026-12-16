@@ -36,7 +36,7 @@ It will not:
 
 - upload the database to a service run by this project (there is no such service)
 - hide the provider hop: the endpoint you set receives the prompts and the rows the agent pulled
-- bypass the write gate: a mutation still waits for approval of that exact call, once writes exist
+- bypass the write gate: a mutation stays pending until `approve_proposal` for that exact call. On a client with no confirmation prompt, the agent can call that tool itself
 - ship in the skeleton
 
 ## Relationship to external agents

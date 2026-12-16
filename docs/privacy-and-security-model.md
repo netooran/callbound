@@ -5,13 +5,13 @@ callbound stores financial records so an agent can query them. This page says wh
 ## Roles
 
 - **You**, running the process, hold the files and the database on a machine you choose.
-- **callbound** is that process. In the skeleton it answers `ping` and stores nothing.
+- **callbound** is that process. It answers `ping` and `list_audit_log` without changing the ledger. A ledger call stores sample rows, and `approve_proposal` can store a category, a rule, or a transfer mark.
 - **An MCP client** is the agent host: Claude Desktop over stdio, a hosted assistant, or the planned built-in agent.
 - **The model provider** is whoever that client sends the conversation to. That is Anthropic, OpenAI, xAI, or another endpoint you selected. callbound does not choose them for you, except in the planned bring-your-own-key module, where the endpoint is the one you configured.
 
 ## What is true today
 
-The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`. There is no database and no statement parser.
+The skeleton's own code does not open a network connection and does not call a model. `ping` returns three fields: `status`, `name`, and `version`, and it does not open the ledger. The first ledger call creates `$CALLBOUND_DATA_DIR/callbound.sqlite` (`CALLBOUND_DATA_DIR` defaults to `.callbound`). Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. Set `CALLBOUND_LEDGER` to choose another file, or `CALLBOUND_LEDGER=:memory:` to keep the ledger only for that connection. There is still no statement parser.
 
 stdio has no authentication. A person who can start the process can call `ping`. The MCP authorization spec tells stdio servers not to use the OAuth flow. That is acceptable here because the tool exposes no financial data. It will not be acceptable as the only control once the process holds statements and listens on a network port.
 
@@ -37,7 +37,7 @@ Statements are sensitive even when the schema stores only some columns. The draf
 
 Fixtures in git are synthetic. A redacted real statement is still a real statement and does not belong in the repository, in an issue, or in a pull request. [Importers](importers.md).
 
-There is no encryption-at-rest implementation. This document does not promise one. The protection today is that the data is not stored. The protection later is the file permissions of the account that runs the process, unless a future version documents a real encryption design.
+There is no encryption-at-rest implementation. This document does not promise one. The sample ledger is stored in the local data directory. The protection is the file permissions of the account that runs the process, unless a future version documents a real encryption design.
 
 ## Planned network controls
 
@@ -54,14 +54,14 @@ A home machine is not reachable by hosted assistants until you put a tunnel or r
 
 Reads are planned to be ungated: search, filter, and totals should work as soon as the server is connected (issues #6–#8).
 
-Writes that tag a category, add a rule, or mark a transfer are planned to wait for approval of that exact call (issues #9–#18). That gate is a safety control so a confused or hostile agent cannot change the ledger by calling the tool. It is not the identity of the product. Decline and cancel leave the data unchanged. An approval for one set of arguments does not apply to a different call. A repeated idempotency key does not apply a second time.
+Writes that tag a category, add a rule, or mark a transfer do not apply inside the write call (issues #9–#18). A client that can show a form gets a confirm checkbox. A client that cannot gets a pending snapshot, and `approve_proposal` is the only step that applies it. `approve_proposal`, `decline_proposal`, `tag_transaction`, `add_category_rule`, and `mark_transfer` are marked destructive so a host app can prompt before they run. On a client that shows no confirmation, no form and no tool-approval prompt, the caller can invoke `approve_proposal` and change the ledger. The gate does not stop a confused or hostile agent. Decline and cancel leave the data unchanged. An approval for one set of arguments does not apply to a different call. A repeated idempotency key does not apply a second time. `tag_transaction`, `add_category_rule`, and `mark_transfer` are the registered writes.
 
-The gate does not stop a read from reaching the model provider. It stops an unapproved mutation.
+The gate does not stop a read from reaching the model provider. A write call by itself does not mutate the ledger. `approve_proposal` does.
 
 ## Out of scope for a vulnerability report
 
 - The provider received rows you asked an agent to read. That is the hop above.
-- stdio has no login, on a machine you already control, while the only tool is `ping`.
+- stdio has no login, on a machine you already control. A person who can start the process can call its tools. On a client with no confirmation prompt, that caller can approve a write. That is the local transport boundary.
 - Denial of service against a process you started yourself.
 
 ## In scope, including for code that is not written yet

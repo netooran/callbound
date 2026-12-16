@@ -13,7 +13,7 @@ uv sync
 uv run callbound
 ```
 
-That process speaks MCP on stdin and stdout and answers `ping`. It binds no port, writes no database, and stores no statements. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
+That process speaks MCP on stdin and stdout. It answers `ping` and `list_audit_log`, and it can stage `tag_transaction`, `add_category_rule`, and `mark_transfer`, then approve or decline that snapshot. It binds no port and stores no statements. `ping` does not create a database file. The first ledger call creates `${CALLBOUND_DATA_DIR:-./.callbound}/callbound.sqlite`. Set `CALLBOUND_DATA_DIR` to an absolute path. `.callbound` is relative to the folder the process starts in, so a host that launches from another folder opens a different empty ledger. `CALLBOUND_LEDGER` picks a different file. `CALLBOUND_LEDGER=:memory:` keeps the ledger in memory for that connection only. On a client that shows no confirmation prompt, the caller can approve its own pending snapshot. Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are the runtime requirements. Tests:
 
 ```bash
 uv run pytest
@@ -25,7 +25,7 @@ A container image, a compose file, and a systemd unit are not in the repository.
 
 v0.1 adds a local SQLite file seeded from fictional samples. v0.2 adds importers for files you supply. v0.4 is the packaging pass: a data directory you choose, a way to back it up, and a way to upgrade the process without losing that directory.
 
-Proposed layout, not created yet:
+The ledger file is created on the first ledger call. Statement bytes are not stored yet.
 
 ```text
 ${CALLBOUND_DATA_DIR:-./.callbound}/
@@ -33,9 +33,9 @@ ${CALLBOUND_DATA_DIR:-./.callbound}/
   files/                 original statement bytes, if retention is confirmed
 ```
 
-`.gitignore` already ignores `*.db`, `*.sqlite`, and `*.sqlite3`. The data directory should stay out of git. Do not point it at a synced folder unless you mean for those statements to be copied to that sync provider.
+`.gitignore` ignores `.callbound/`, `*.db`, `*.sqlite`, and `*.sqlite3`. The data directory should stay out of git. Do not point it at a synced folder unless you mean for those statements to be copied to that sync provider.
 
-Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database plus the `files/` tree. There is nothing to back up in the skeleton beyond the git checkout.
+Backups, once the file exists, are a copy of that directory taken while the process is stopped, or a SQLite backup of the database. `ping` does not create the file. A ledger call does.
 
 Upgrades are `git pull` and `uv sync` until a release process exists. There are no git tags and no GitHub releases. The version string `0.1.0.dev0` is the tree version, not a release.
 

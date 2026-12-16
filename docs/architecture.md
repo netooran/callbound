@@ -8,21 +8,25 @@ The running code is small. This document separates that from the layout the rest
 src/callbound/
   __init__.py     package version, read from project metadata
   __main__.py     python -m callbound
-  server.py       MCP server, stdio only, tool: ping
-tests/            ping, in-process and over stdio
+  clock.py        UTC timestamps; tests pin CALLBOUND_NOW
+  gate.py         confirm checkbox, or a pending proposal when the client cannot ask
+  writes.py       tag_transaction, add_category_rule, mark_transfer
+  reads.py        ungated list_audit_log
+  server.py       stdio MCP server: ping, the three writes, approve, decline, audit log
+  store/          SQLite sample ledger, overlays, audit log, idempotency keys
+tests/            ping, the gate, the three write tools, and the five gate cases
 ```
 
-`server.py` builds an `MCPServer`, registers `ping`, and calls `mcp.run(transport="stdio")`. `ping` returns `status`, `name`, and `version`. The server instructions string tells a client that there is no ledger.
+`server.py` builds an `MCPServer` and calls `mcp.run(transport="stdio")`. It registers `ping`, `tag_transaction`, `add_category_rule`, `mark_transfer`, `approve_proposal`, `decline_proposal`, and `list_audit_log`. `ping` and `list_audit_log` are ungated. The three writes stage a change and leave it pending until `approve_proposal`. On a client with no confirmation prompt, the caller can approve its own write. `decline_proposal` drops a snapshot.
 
-The dependency is `mcp` 2.3.0 (MIT). There is no database driver, no HTTP server, and no model client in the project dependencies.
+The dependency is `mcp` 2.3.0 (MIT). SQLite comes from the standard library. There is no HTTP server and no model client in the project dependencies.
 
 ## Planned layout
 
-These packages are the intended homes for later work. Do not add them as empty shells until the code that belongs there is real.
+`store/` is in the tree for the sample ledger and the audit log. Ingest and query tools are not. These packages are the intended homes for later work. Do not add them as empty shells until the code that belongs there is real.
 
 ```text
 src/callbound/
-  store/          schema, SQLite, ingest, queries
   importers/      one module per file layout, pure parsing
   agent/          bring-your-own-key agent (callbound.agent)
 ```
@@ -30,7 +34,7 @@ src/callbound/
 | Module | Role | Version |
 | --- | --- | --- |
 | `callbound.server` | MCP tools. stdio today. Streamable HTTP and OAuth 2.1 in v0.3. | now / v0.3 |
-| `callbound.store` | The record: accounts, statements, transactions, settlements, provenance. Reads. Later, approved writes. | v0.1 onward |
+| `callbound.store` | Sample transactions, a category overlay, and the audit log. Statement ingest and reads are still later. Approved writes use this ledger. | now, ingest later |
 | `callbound.importers` | Turn statement bytes into rows. No network, no model calls, no direct SQL. | v0.2 |
 | `callbound.agent` | A client of the store. The operator supplies a model API key. Same repository. | v0.4 |
 
@@ -61,7 +65,7 @@ The arrows into "Model provider" are the honesty constraint. A tool result that 
 
 ## Transports
 
-**stdio, today.** A local client starts the process and speaks JSON-RPC on stdin and stdout. The MCP authorization spec says an stdio implementation should not use the OAuth flow, and should take credentials from the environment. The skeleton has no credentials, because it has no data. Anyone who can start the process can call `ping`. That is the transport boundary.
+**stdio, today.** A local client starts the process and speaks JSON-RPC on stdin and stdout. The MCP authorization spec says an stdio implementation should not use the OAuth flow, and should take credentials from the environment. The server has no credentials. Anyone who can start the process can call its tools, including `approve_proposal`. On a client with no confirmation prompt, that caller can approve a write. That is the transport boundary.
 
 **Streamable HTTP, planned for v0.3.** One POST endpoint, as in MCP revision 2026-07-28 of [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). That revision removed the GET stream and protocol-level sessions. The spec also says a local listener should bind to `127.0.0.1`, and that the server must reject a bad `Origin` header. callbound should follow the revision that is current when the transport is implemented, and should not implement the older HTTP+SSE transport as the one it documents.
 
@@ -71,7 +75,7 @@ Hosted Claude, ChatGPT, and Grok reach a remote server over public HTTPS. A proc
 
 ## Writes
 
-Read tools, once they exist, are ungated. Write tools, in v0.5, apply only after the user approves that exact call, with an idempotency key and an audit row. Issues #9–#18. The gate sits in front of the store mutation. It is a safety control so an agent cannot recategorise or mark a transfer by surprise. It is not a second product.
+Read tools, once they exist, are ungated. A write does not apply inside the write call (issues #9–#18). When the client declares form elicitation, the server returns a form with one confirm checkbox and the exact call. Checking it and retrying that same call applies the write. Decline and cancel store nothing. A client that cannot show the form gets a pending id, and nothing is written until `approve_proposal`. That tool is marked destructive so a host app can prompt before it runs. On a client that shows no confirmation, the caller can approve its own write. An approval is a digest of the tool name and the canonical arguments; a different tool, amount, record, or category does not match. The applied change, its idempotency row, and its `apply` audit row commit in one SQLite transaction. A retry of the same key records `replay` and does not write again. It is not a second product.
 
 Imported source rows and the statement content hash stay as imported. A category or a transfer mark is an overlay.
 
